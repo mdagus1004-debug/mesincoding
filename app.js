@@ -1,4 +1,4 @@
-// M@vix Code V2 - app.js FINAL: Multi-File + Import GitHub Betul untuk kasirmudah-web + Token + Auto Update
+// M@vix Code V2 - app.js FINAL: 3 Mode Mata + Auto Jam + Anti 413 + Multi-File + Import GitHub + Token
 let $ = id => document.getElementById(id);
 let state = JSON.parse(localStorage.getItem("mavix_v2") || "null") || {
   proyek: [{ nama: "Proyek 1", file: [{ nama: "index.html", isi: "<!DOCTYPE html>\n<html>\n<head><title>Hai</title></head>\n<body>\n<h1 id=\"judul\">Halo M@vix</h1>\n<button onclick=\"ganti()\">Ganti</button>\n<script>\nfunction ganti(){ document.getElementById('judul').textContent = 'Berhasil!'; }\n</script>\n</body>\n</html>" }] }],
@@ -28,14 +28,42 @@ function terapkanTema(){
 }
 if($("btnTema")) $("btnTema").onclick = () => { state.tema = state.tema === "terang" ? "gelap" : "terang"; terapkanTema(); simpan(); };
 
-// ---------- MODE SEHARIAN ----------
+// ---------- MODE MATA 3 MODE + AUTO JAM + ISTIRAHAT 20 MENIT ----------
 function terapkanModeMata(){
-  const adem = state.modeMata === "adem";
-  document.body.classList.toggle("mode-seharian", adem);
+  document.body.classList.remove("mode-biasa", "mode-seharian", "mode-gelap-malam");
+  if(state.modeMata === "adem") document.body.classList.add("mode-seharian");
+  else if(state.modeMata === "malam") document.body.classList.add("mode-gelap-malam");
+  else document.body.classList.add("mode-biasa");
   const btn = $("btnMata");
-  if(btn) btn.textContent = adem ? "☀️" : "👁️";
+  if(btn) btn.textContent = state.modeMata === "adem" ? "🌙 Adem" : state.modeMata === "malam" ? "🌑 Malam" : "👁️ Biasa";
 }
-if($("btnMata")) $("btnMata").onclick = () => { state.modeMata = state.modeMata === "adem" ? "biasa" : "adem"; terapkanModeMata(); simpan(); };
+function autoModeMataDariJam(){
+  if(localStorage.getItem("mavix_mata_manual")) return;
+  let jam = new Date().getHours();
+  if(jam >= 17 || jam < 7) state.modeMata = "malam";
+  else if(jam >= 7 && jam < 17) state.modeMata = "adem";
+  else state.modeMata = "biasa";
+  simpan(); terapkanModeMata();
+}
+if($("btnMata")){
+  $("btnMata").onclick = () => {
+    localStorage.setItem("mavix_mata_manual", "1");
+    state.modeMata = state.modeMata === "biasa" ? "adem" : state.modeMata === "adem" ? "malam" : "biasa";
+    terapkanModeMata(); simpan();
+  };
+}
+function mulaiPengingatIstirahat(){
+  setInterval(() => {
+    if(document.getElementById("bannerIstirahat")) return;
+    let div = document.createElement("div");
+    div.id = "bannerIstirahat";
+    div.innerHTML = "<span>👁️ Sudah 20 menit. Lihat yang jauh 20 detik dulu.</span><button id='btnIstirahatOk'>Oke</button>";
+    document.body.appendChild(div);
+    let b = $("btnIstirahatOk");
+    if(b) b.onclick = () => div.remove();
+    setTimeout(() => { if(div) div.remove(); }, 15000);
+  }, 20 * 60 * 1000);
+}
 
 // ---------- TABS ----------
 document.querySelectorAll(".tab").forEach(btn => {
@@ -109,7 +137,7 @@ if($("btnFileBaru")) $("btnFileBaru").onclick = () => {
   state.fileAktif = proyek().file.length - 1; simpan(); renderProyekFile(); isiEditor();
 };
 
-// ---------- IMPORT GITHUB - BETUL UNTUK LINK KAMU + TOKEN ----------
+// ---------- IMPORT GITHUB - BETUL UNTUK kasirmudah-web + TOKEN ----------
 function ambilTokenGitHub(){
   let token = localStorage.getItem("mavix_github_token") || "";
   if(token) return token;
@@ -118,27 +146,18 @@ function ambilTokenGitHub(){
   return "";
 }
 function hapusTokenGitHub(){ localStorage.removeItem("mavix_github_token"); alert("Token GitHub dihapus."); }
-
 function ubahLinkJadiOwnerRepo(input){
   input = input.trim().replace(/^https?:\/\//, "").replace(/\/$/, "").replace(/\.git$/, "");
-  // 1. github.com/mdagus1004-debug/kasirmudah-web
   let m1 = input.match(/github\.com\/([^\/]+)\/([^\/\?#]+)/);
   if(m1) return { owner: m1[1], repo: m1[2] };
-  // 2. mdagus1004-debug.github.io/kasirmudah-web -> owner=mdagus1004-debug, repo=kasirmudah-web (LINK KAMU)
   let m2 = input.match(/^([a-z0-9-]+\.github\.io)\/([^\/\?#]+)/i);
-  if(m2){
-    let owner = m2[1].replace(".github.io", "");
-    return { owner: owner, repo: m2[2] };
-  }
-  // 3. mdagus1004-debug.github.io saja
+  if(m2) return { owner: m2[1].replace(".github.io", ""), repo: m2[2] };
   let m3 = input.match(/^([a-z0-9-]+)\.github\.io$/i);
   if(m3) return { owner: m3[1], repo: m3[1] + ".github.io" };
-  // 4. mdagus1004-debug/kasirmudah-web
   let m4 = input.match(/^([^\/\s]+)\/([^\/\s]+)$/);
   if(m4) return { owner: m4[1], repo: m4[2] };
   return null;
 }
-
 async function importDariGitHub(){
   let urlRepo = prompt("Paste link GitHub APAPUN:\n- https://github.com/mdagus1004-debug/kasirmudah-web\n- https://mdagus1004-debug.github.io/kasirmudah-web/\n- mdagus1004-debug/kasirmudah-web", "https://github.com/mdagus1004-debug/kasirmudah-web");
   if(!urlRepo) return;
@@ -158,7 +177,7 @@ async function importDariGitHub(){
       if(res.status === 403) return alert("❌ GitHub limit habis. Pakai token biar limit 5000x/jam.");
       return alert("❌ Gagal dari GitHub: " + res.status);
     }
-    if(!data) return alert("❌ Repo tidak ketemu!\nOwner: " + owner + "\nRepo: " + repo + "\n\nCek: 1. Repo PUBLIK atau token benar untuk PRIVATE? 2. Nama repo bener?");
+    if(!data) return alert("❌ Repo tidak ketemu!\nOwner: " + owner + "\nRepo: " + repo);
     let filePenting = data.tree.filter(f => f.type === "blob" && /\.(html|css|js|json|md|txt)$/i.test(f.path) && !f.path.includes("node_modules") && !f.path.includes(".git/"));
     if(!filePenting.length) return alert("❌ Tidak ada file html/css/js di repo itu!");
     if(filePenting.length > 30){
@@ -176,7 +195,7 @@ async function importDariGitHub(){
     state.proyek.push({ nama: repo + " (GitHub)", file: fileBaru });
     state.proyekAktif = state.proyek.length - 1; state.fileAktif = 0;
     simpan(); renderProyekFile(); isiEditor();
-    alert("✅ Berhasil import dari GitHub!\nProyek: " + repo + "\nBranch: " + branchDipakai + "\nFile: " + fileBaru.length + " file\n\nSekarang pencet Cek AI untuk cek 1 proyek penuh.");
+    alert("✅ Berhasil import!\nProyek: " + repo + "\nBranch: " + branchDipakai + "\nFile: " + fileBaru.length + " file");
     pindahLayar("kode");
   }catch(e){ alert("❌ Gagal import: " + e.message); }
 }
@@ -274,26 +293,47 @@ document.querySelectorAll(".mode-btn").forEach(b => {
   if(b.dataset.mode === state.modeDiskusi) b.classList.add("aktif");
 });
 
-// ---------- GROQ + MULTI-FILE ----------
+// ---------- GROQ + MULTI-FILE + ANTI 413 ----------
 function tampilLoading(teks){ if($("loadingTeks")) $("loadingTeks").textContent = teks || "Groq sedang mikir..."; if($("loadingGroq")) $("loadingGroq").style.display = "grid"; }
 function sembunyiLoading(){ if($("loadingGroq")) $("loadingGroq").style.display = "none"; }
 if($("btnBatalLoading")) $("btnBatalLoading").onclick = () => { if(controllerAI) controllerAI.abort(); sedangAI = false; sembunyiLoading(); };
 if($("btnStopAI")) $("btnStopAI").onclick = () => { if(controllerAI) controllerAI.abort(); sedangAI = false; sembunyiLoading(); };
-function gabungSemuaFile(){ return proyek().file.map(f => "===== FILE: " + f.nama + " =====\n" + (f.isi || "(file ini kosong)") + "\n").join("\n\n"); }
+
+// INI PERBAIKAN 413: potong per file + total max 20000, jangan kirim mentah
+function gabungSemuaFile(){
+  let hasil = "";
+  for(let f of proyek().file){
+    let isi = f.isi || "(file ini kosong)";
+    if(isi.length > 5000) isi = isi.slice(0, 5000) + "\n... [FILE DIPOTONG, TOTAL " + f.isi.length + " KARAKTER]";
+    hasil += "===== FILE: " + f.nama + " =====\n" + isi + "\n\n";
+    if(hasil.length > 20000){
+      hasil += "\n... [SISA FILE TIDAK DIKIRIM KARENA TERLALU BESAR, CEK PER FILE LEWAT DISKUSI]";
+      break;
+    }
+  }
+  return hasil;
+}
 function hitungTotalKarakterProyek(){ return proyek().file.reduce((total, f) => total + (f.isi || "").length, 0); }
 async function kirimKeGroq(mode, pertanyaan, kode, pakaiKeEditor = false){
   if(sedangAI) return alert("Tunggu, Groq masih mikir...");
   simpanDariEditor();
   let url = (state.renderUrl || "").replace(/\/$/, "");
   if(!url) return alert("Isi dulu URL Render di Pengaturan!");
+  // Anti 413 kedua: potong kode di sini juga sebelum kirim
+  if(kode && kode.length > 20000) kode = kode.slice(0, 20000) + "\n... [DIPOTONG ANTI 413]";
   sedangAI = true; tampilLoading("Groq sedang cek bug + logika...");
   controllerAI = new AbortController();
   try{
     let res = await fetch(url + "/ai", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode, model: state.model, pertanyaan, kode: kode !== undefined ? kode : $("codeBos").value, files: proyek().file, targetBahasa: $("pilihTerjemah") ? $("pilihTerjemah").value : "" }),
+      body: JSON.stringify({ mode, model: state.model, pertanyaan, kode: kode !== undefined ? kode : $("codeBos").value, files: [], targetBahasa: $("pilihTerjemah") ? $("pilihTerjemah").value : "" }),
       signal: controllerAI.signal
     });
+    if(res.status === 413){
+      setStatusGroq(false, "Groq Error 413");
+      if($("output")) $("output").textContent = "❌ 413 - KEGEDEN!\n\nServer Render kamu masih limit 100KB.\n\nPerbaiki server.js dulu:\napp.use(express.json({ limit: '5mb' }))\n\nLalu commit + tunggu Render Live, baru Cek AI lagi.\n\nSementara, pakai Cek 1 File saja lewat Diskusi.";
+      pindahLayar("hasil"); return "413";
+    }
     let j = await res.json();
     let teks = j.teks || "Tidak ada jawaban dari Groq.";
     if(teks.includes("❌")) setStatusGroq(false, "Groq Error");
@@ -314,12 +354,16 @@ async function kirimKeGroq(mode, pertanyaan, kode, pakaiKeEditor = false){
   } finally { sedangAI = false; sembunyiLoading(); }
 }
 
-// ---------- TOMBOL UTAMA - MULTI-FILE ----------
+// ---------- TOMBOL UTAMA ----------
 if($("btnJalankan")) $("btnJalankan").onclick = () => { simpanDariEditor(); pindahLayar("preview"); jalankanPreview(); };
 if($("btnCekAI")) $("btnCekAI").onclick = () => {
   let total = hitungTotalKarakterProyek();
-  if(total > 20000){ if(!confirm("Proyek ini besar (" + total + " karakter, " + proyek().file.length + " file). Groq mungkin kepotong. Tetap cek semua?")) return; }
-  kirimKeGroq("cek-ai", "Cek SEMUA file di 1 proyek ini. Cari: 1. Bug antar file: fungsi di file A dipanggil di file B tapi tidak ada / salah nama, 2. ID di HTML dipanggil di JS tapi tidak ada, 3. Variabel beda nama antar file, 4. File tidak terpakai, 5. Typo, cacat logika. Jelaskan per file + nama file + nomor baris. Bahasa Indonesia sederhana.", gabungSemuaFile(), false);
+  if(total > 20000){
+    let pilih = prompt("Proyek ini besar (" + total + " karakter, " + proyek().file.length + " file).\n\nKetik:\n1 = Cek semua file tapi dipotong (cepat)\n2 = Cek file yang sedang dibuka saja (paling aman, anti 413)\n\nPilih 1 atau 2?", "2");
+    if(pilih === "2") return kirimKeGroq("cek-ai", "Cek file ini saja, cari bug + cacat logika. Bahasa Indonesia sederhana.", $("codeBos").value, false);
+    if(pilih !== "1") return;
+  }
+  kirimKeGroq("cek-ai", "Cek SEMUA file di 1 proyek ini. Cari: 1. Bug antar file, 2. ID di HTML dipanggil di JS tapi tidak ada, 3. Variabel beda nama antar file, 4. File tidak terpakai, 5. Typo, cacat logika. Jelaskan per file + nama file + nomor baris. Bahasa Indonesia sederhana.", gabungSemuaFile(), false);
 };
 if($("btnPerbaiki")) $("btnPerbaiki").onclick = () => kirimKeGroq("perbaiki", "Perbaiki bug di file yang sedang dibuka saja, jangan ubah maksudnya.", $("codeBos").value, true);
 if($("btnTerjemah")) $("btnTerjemah").onclick = () => kirimKeGroq("terjemah", "Terjemahkan ke " + ($("pilihTerjemah") ? $("pilihTerjemah").value : ""), $("codeBos").value, true);
@@ -328,7 +372,7 @@ if($("btnTanyaDiskusi")) $("btnTanyaDiskusi").onclick = () => { if($("diskusiInp
 if($("btnSalinHasil")) $("btnSalinHasil").onclick = async () => { await navigator.clipboard.writeText($("output").textContent); alert("Hasil disalin!"); };
 if($("btnChatAI")) $("btnChatAI").onclick = () => { if(!$("chatInput").value.trim()) return; kirimKeGroq("jelaskan", $("chatInput").value, gabungSemuaFile(), false); $("chatInput").value = ""; };
 
-// ---------- TES LOKAL MULTI-FILE ----------
+// ---------- TES LOKAL ----------
 if($("btnTesLokal")) $("btnTesLokal").onclick = () => {
   simpanDariEditor();
   let masalah = [];
@@ -355,7 +399,7 @@ if($("btnTesServer")) $("btnTesServer").onclick = async () => {
   } catch(e){ setStatusGroq(false, "Groq Error"); if($("output")) $("output").textContent = "❌ Server tidak bisa dihubungi: " + e.message; }
 };
 
-// ---------- JETBRAINS MULTI-FILE ----------
+// ---------- JETBRAINS ----------
 if($("btnJetBrains")) $("btnJetBrains").onclick = () => kirimKeGroq("jetbrains", "Kamu adalah JetBrains. Analisis SEMUA file di 1 proyek ini: 1. Error per file + nomor baris, 2. Fungsi antar file yang tidak ada / salah nama, 3. ID HTML hilang, 4. File tidak terpakai, 5. Saran nama variabel, 6. Versi diperbaiki per file dalam blok ``` kode ```. Bahasa Indonesia sederhana.", gabungSemuaFile(), false);
 if($("btnGantiNama")) $("btnGantiNama").onclick = () => { let lama = prompt("Nama lama:"); if(!lama) return; let baru = prompt("Ganti jadi:"); if(!baru) return; kirimKeGroq("ganti-nama", "Ganti nama '" + lama + "' menjadi '" + baru + "' di SEMUA file. Kembalikan kode dalam 1 blok ``` kode ```.", gabungSemuaFile(), false); };
 if($("btnBuatTest")) $("btnBuatTest").onclick = () => kirimKeGroq("buat-test", "Buatkan test otomatis untuk SEMUA file di proyek ini dengan console.assert, termasuk test antar file. Dalam 1 blok ``` kode ```.", gabungSemuaFile(), false);
@@ -403,7 +447,7 @@ async function kirimDiskusi(){
   state.diskusi.push({ dari: "saya", teks }); $("diskusiInput").value = ""; renderDiskusi(); simpan();
   simpanDariEditor(); sedangAI = true; tampilLoading("Groq sedang mikir..."); controllerAI = new AbortController();
   try{
-    let res = await fetch(state.renderUrl.replace(/\/$/, "") + "/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: state.modeDiskusi, model: state.model, pertanyaan: teks, kode: gabungSemuaFile(), files: proyek().file, targetBahasa: $("pilihTerjemah") ? $("pilihTerjemah").value : "" }), signal: controllerAI.signal });
+    let res = await fetch(state.renderUrl.replace(/\/$/, "") + "/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: state.modeDiskusi, model: state.model, pertanyaan: teks, kode: gabungSemuaFile(), files: [], targetBahasa: $("pilihTerjemah") ? $("pilihTerjemah").value : "" }), signal: controllerAI.signal });
     let j = await res.json();
     state.diskusi.push({ dari: "ai", teks: j.teks || "Tidak ada jawaban." });
     if((j.teks || "").includes("❌")) setStatusGroq(false, "Groq Error"); else setStatusGroq(true, "Groq Siap");
@@ -465,7 +509,8 @@ function daftarServiceWorker(){
 }
 
 // ---------- MULAI ----------
-terapkanTema(); terapkanModeMata(); renderProyekFile(); isiEditor(); renderDiskusi();
+terapkanTema(); terapkanModeMata(); autoModeMataDariJam(); mulaiPengingatIstirahat();
+renderProyekFile(); isiEditor(); renderDiskusi();
 daftarServiceWorker();
 buatTombolUpdate();
 buatTombolImportGitHub();
