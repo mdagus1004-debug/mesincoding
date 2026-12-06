@@ -5,6 +5,7 @@
   --bg:#FFF8EE; --bg2:#FFFDF8; --card:#FFFFFF; --card2:#FEF6E8;
   --teks:#4A4238; --teks2:#8A7D6D; --border:#EADFCB;
   --radius:20px; --bayang:0 2px 12px rgba(180,160,130,.12);
+  --tinggi-baris:22px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
@@ -386,7 +387,7 @@ body.mode-gelap-malam #preview{background:#FFFFFF !important; filter:brightness(
   ::-webkit-scrollbar-track{background:transparent}
 }
 
-/* ============ NOMOR BARIS SINKRON - SATU NILAI SAJA: 22px ============ */
+/* ============ NOMOR BARIS SINKRON - SATU NILAI: var(--tinggi-baris) = 22px ============ */
 .editor-wrap{
   display:flex; align-items:stretch;
   background:#FFFDF8; overflow:hidden;
@@ -396,13 +397,13 @@ body.mode-gelap-malam #preview{background:#FFFFFF !important; filter:brightness(
   padding:10px 8px 10px 10px;
   text-align:right;
   font-family:'Consolas','Courier New',monospace;
-  font-size:13px; line-height:22px;
+  font-size:13px; line-height:var(--tinggi-baris);
   color:#A99E8E; background:#FEF6E8;
   border-right:1px solid #EADFCB;
   user-select:none; white-space:pre;
   overflow:hidden; flex-shrink:0;
 }
-.line-numbers .ln{ display:block; height:22px; line-height:22px; }
+.line-numbers .ln{ display:block; height:var(--tinggi-baris); line-height:var(--tinggi-baris); }
 .line-numbers .ln.aktif{ color:#5B21B6; font-weight:800; background:#EDE9FE; border-radius:6px; }
 .line-numbers .ln.ketemu{ background:#FEF08A !important; color:#713F12 !important; font-weight:800; border-radius:6px; }
 .line-numbers .ln.ketemu-aktif{ background:#FACC15 !important; color:#000 !important; font-weight:900; }
@@ -410,7 +411,7 @@ body.mode-gelap-malam #preview{background:#FFFFFF !important; filter:brightness(
   flex:1; width:auto; border:none; outline:none; resize:vertical;
   background:#FFFDF8; color:#4A4238;
   font-family:'Consolas','Courier New',monospace;
-  font-size:13px; line-height:22px;
+  font-size:13px; line-height:var(--tinggi-baris);
   padding:10px 16px 10px 12px;
   white-space:pre; overflow:auto; tab-size:2;
   height:340px;
