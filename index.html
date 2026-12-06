@@ -53,9 +53,36 @@
         <span id="infoBaris">0 baris</span>
         <span id="infoKetik">Siap</span>
       </div>
-      <textarea id="codeBos" spellcheck="false" placeholder="// Tulis kode di sini...
+
+      <!-- BAR PENCARI PER BARIS - KAYAK GITHUB -->
+      <div class="cari-bar" id="cariBar" style="display:none">
+        <span>🔍</span>
+        <input id="inputCari" type="text" placeholder="Cari di file ini... contoh: TablesDB / listLog / getElementById" autocomplete="off">
+        <span id="cariInfo">0 / 0</span>
+        <button id="btnCariAtas" type="button" title="Sebelumnya">▲</button>
+        <button id="btnCariBawah" type="button" title="Berikutnya">▼</button>
+        <button id="btnCariTutup" type="button">✕</button>
+      </div>
+
+      <!-- EDITOR + NOMOR BARIS -->
+      <div class="editor-wrap" id="editorWrap">
+        <div class="line-numbers" id="lineNumbers">1</div>
+        <textarea id="codeBos" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="// Tulis kode di sini...
 // Semua cek bug & logika langsung ke Groq
 // Pencet tombol Cek AI di bawah"></textarea>
+      </div>
+
+      <!-- STATUS BAWAH EDITOR -->
+      <div class="editor-status">
+        <span id="infoKolom">Baris 1, Kolom 1</span>
+        <span id="cariHasilBaris">—</span>
+      </div>
+      <div class="cari-bawah" id="cariBawah">
+        <button id="btnBukaCari" type="button">🔍 Cari di File Ini (Ctrl+F)</button>
+        <button id="btnLompatBaris" type="button">🔢 Lompat ke Baris</button>
+        <button id="btnCariSemuaFile" type="button" onclick="cariDiSemuaFile()">🔍 Cari di Semua File</button>
+      </div>
+
       <div id="kotakSaran"></div>
       <div class="bar-simbol" id="barSimbol">
         <button data-sisip="<">&#60;</button>
