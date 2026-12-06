@@ -1,4 +1,4 @@
-/* M@vix Code V2 - Cantik + Berat - Full Groq */
+/* M@vix Code V2 - Cantik + Berat - Full Groq + Mode Seharian */
 :root{
   --ungu:#7c3aed; --ungu2:#a855f7; --pink:#ec4899; --hijau:#22c55e; --biru:#3b82f6;
   --bg:#0f0a1e; --bg2:#1a1033; --card:rgba(255,255,255,.08); --card2:rgba(255,255,255,.12);
@@ -302,4 +302,90 @@ body.light .output{background:#1e1b4b;color:#e9d5ff}
   #codeBos{height:420px;font-size:15px}
   .aksi-utama{grid-template-columns:1fr 1fr 1fr}
   .diskusi-box{height:500px}
+}
+
+/* ===== MODE SEHARIAN - MATA ADEM ===== */
+body.mode-seharian{
+  --ungu:#7A6AA8; --ungu2:#8A7AB5; --pink:#B08AB0;
+  --bg:#121114; --bg2:#1A191D; --card:#1C1B20; --card2:#232228;
+  --teks:#E8E6E3; --teks2:#B8B5C0; --border:#2E2D33;
+  --bayang:none;
+  background-image:none !important;
+  background:#121114 !important;
+}
+body.mode-seharian .topbar,
+body.mode-seharian .tabs{
+  background:#121114 !important;
+  backdrop-filter:none !important;
+}
+body.mode-seharian .bg-bulat,
+body.mode-seharian .logo-icon,
+body.mode-seharian .tab.aktif,
+body.mode-seharian .btn-besar.ungu,
+body.mode-seharian .badge{
+  animation:none !important;
+  box-shadow:none !important;
+  filter:none !important;
+}
+body.mode-seharian .logo-icon{
+  background:#7A6AA8 !important;
+}
+body.mode-seharian .logo b span{
+  color:#B8B5C0 !important;
+}
+body.mode-seharian .tab.aktif,
+body.mode-seharian .proyek-list button.aktif,
+body.mode-seharian .file-list button.aktif,
+body.mode-seharian .model-btn.aktif,
+body.mode-seharian .mode-btn.aktif{
+  background:#3A3750 !important;
+  color:#E8E6E3 !important;
+  border:1px solid #4A4760 !important;
+}
+body.mode-seharian .btn-besar.ungu{
+  background:#5A5480 !important;
+}
+body.mode-seharian .btn-besar.pink{
+  background:#6E5A6E !important;
+}
+body.mode-seharian .btn-besar.hijau{
+  background:#3E6B4F !important;
+}
+body.mode-seharian .editor-card{
+  background:#17161A !important;
+  box-shadow:none !important;
+}
+body.mode-seharian #codeBos{
+  background:#17161A !important;
+  color:#E8E6E3 !important;
+  font-size:17px !important;
+  line-height:1.8 !important;
+}
+body.mode-seharian #codeBos::placeholder{
+  color:#8A8790 !important;
+}
+body.mode-seharian .bubble{
+  background:#232228 !important;
+  border-color:#2E2D33 !important;
+}
+body.mode-seharian .bubble.saya{
+  background:#3A3750 !important;
+  color:#E8E6E3 !important;
+}
+body.mode-seharian .output{
+  background:#17161A !important;
+  color:#E8E6E3 !important;
+}
+body.mode-seharian .diskusi-input-row button,
+body.mode-seharian .chat-cepat button,
+body.mode-seharian .preview-head button{
+  background:#5A5480 !important;
+  box-shadow:none !important;
+}
+body.mode-seharian .ket-model{
+  background:#232228 !important;
+  color:#B8B5C0 !important;
+}
+body.mode-seharian .editor-head{
+  color:#B8B5C0 !important;
 }
