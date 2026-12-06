@@ -1,0 +1,17 @@
+{
+  "name": "server-jetbrains",
+  "version": "1.0.0",
+  "description": "Server 1 orang, RAM 2GB, Uppcoder",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --max-old-space-size=1800 server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "@babel/parser": "^7.24.7",
+    "@babel/traverse": "^7.24.7"
+  },
+  "engines": {
+    "node": "20.x"
+  }
+}
