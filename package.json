@@ -1,17 +1,7 @@
 {
-  "name": "server-jetbrains",
-  "version": "1.0.0",
-  "description": "Server 1 orang, RAM 1GB, Suga",
+  "name": "mavix-code-v2",
+  "version": "2.0.0",
   "main": "server.js",
-  "scripts": {
-    "start": "node --max-old-space-size=800 server.js"
-  },
-  "dependencies": {
-    "express": "^4.19.2",
-    "@babel/parser": "^7.24.7",
-    "@babel/traverse": "^7.24.7"
-  },
-  "engines": {
-    "node": "20.x"
-  }
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "cors": "^2.8.5", "express": "^4.18.2" }
 }
