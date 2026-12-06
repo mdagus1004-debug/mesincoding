@@ -5,7 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>M@vix Code - V2 + JetBrains Mode</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=6">
+<style>
+.editor-satu{background:#FFFDF8;height:340px;overflow:auto;padding:0}
+.editor-satu-isi{outline:none;font-family:'Consolas','Courier New',monospace;font-size:13px;line-height:22px;padding:10px 12px;white-space:pre;min-height:100%}
+.baris-kode{display:flex;align-items:flex-start;min-height:22px;line-height:22px;white-space:pre}
+.baris-kode .no{width:38px;flex-shrink:0;text-align:right;padding-right:10px;color:#A99E8E;user-select:none;font-size:13px;line-height:22px}
+.baris-kode .kode{flex:1;white-space:pre-wrap;word-break:break-all;color:#4A4238;font-size:13px;line-height:22px;outline:none}
+.baris-kode.aktif{background:#EDE9FE}
+.baris-kode.aktif .no{color:#5B21B6;font-weight:800}
+</style>
 </head>
 <body>
 <div class="bg-bulat b1"></div>
@@ -63,11 +72,12 @@
         <button id="btnCariTutup" type="button">✕</button>
       </div>
 
-      <div class="editor-wrap" id="editorWrap">
-        <div class="line-numbers" id="lineNumbers">1</div>
+      <div class="editor-satu" id="editorSatu">
+        <div class="editor-satu-isi" id="editorSatuIsi" contenteditable="true" spellcheck="false"></div>
         <textarea id="codeBos" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="// Tulis kode di sini...
 // Semua cek bug & logika langsung ke Groq
-// Pencet tombol Cek AI di bawah"></textarea>
+// Pencet tombol Cek AI di bawah" style="display:none"></textarea>
+        <div class="line-numbers" id="lineNumbers" style="display:none">1</div>
       </div>
 
       <div class="editor-status">
@@ -238,6 +248,37 @@
   </div>
 </div>
 
-<script src="app.js?v=4"></script>
+<script src="app.js?v=6"></script>
+<script>
+(function(){
+  var isi=document.getElementById("editorSatuIsi");
+  var ta=document.getElementById("codeBos");
+  if(!isi||!ta) return;
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+  window.renderEditorSatu=function(){
+    var lines=ta.value.split("\n");
+    var html="";
+    lines.forEach(function(t,i){
+      var tampil=t===""?"&nbsp;":esc(t);
+      html+='<div class="baris-kode"><span class="no">'+(i+1)+'</span><span class="kode">'+tampil+'</span></div>';
+    });
+    isi.innerHTML=html;
+  };
+  isi.addEventListener("input",function(){
+    var teks="";
+    isi.querySelectorAll(".baris-kode .kode").forEach(function(el,i){
+      if(i>0) teks+="\n";
+      teks+=el.innerText;
+    });
+    ta.value=teks;
+    ta.dispatchEvent(new Event("input"));
+  });
+  var _o=ta.value;
+  setInterval(function(){
+    if(ta.value!==_o){_o=ta.value;window.renderEditorSatu();}
+  },300);
+  window.renderEditorSatu();
+})();
+</script>
 </body>
 </html>
