@@ -1,70 +1,77 @@
 const express = require('express');
 const parser = require('@babel/parser');
 const traverse = require('@babel/traverse').default;
-
 const app = express();
 app.use(express.json({ limit: '10mb' }));
 
-// Cache 1GB, biar pakai RAM sampai 2GB tapi tidak mati
+// Biar JetBrains boleh panggil dari mana-mana
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Headers', 'Content-Type');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  if (req.method === 'OPTIONS') return res.sendStatus(200);
+  next();
+});
+
 const cache = new Map();
 
-app.get("/status", (req, res) => {
-  res.json({ 
-    ok: true, 
-    message: "Server 1 orang jalan - RAM 2GB",
-    cacheSize: cache.size,
-    memory: process.memoryUsage()
-  });
+// Biar buka link kosong tak Cannot GET lagi
+app.get("/", (req, res) => {
+  res.json({ ok: true, message: "Server jalan - Cloady 1GB", endpoints: ["/status", "/api/analyze"] });
 });
+
+app.get("/status", (req, res) => {
+  res.json({ ok: true, message: "Server 1 orang jalan - RAM 1GB Cloady", cacheSize: cache.size, memory: process.memoryUsage() });
+});
+
+// --- ANALYZE PYTHON CARA SIMPLE ---
+function analyzePython(code) {
+  let functions = [...code.matchAll(/^def\s+([a-zA-Z_][a-zA-Z0-9_]*)/gm)].map(m => m[1]);
+  let classes = [...code.matchAll(/^class\s+([a-zA-Z_][a-zA-Z0-9_]*)/gm)].map(m => m[1]);
+  let variables = [...code.matchAll(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*=/gm)].map(m => m[1]);
+  let imports = [...code.matchAll(/^(?:import|from)\s+([a-zA-Z0-9_\.]+)/gm)].map(m => m[1]);
+  return { language: "python", functions, classes, variables, imports, totalFunctions: functions.length, totalVariables: variables.length, errors: [] };
+}
+
+// --- ANALYZE JS CARA BABEL ---
+function analyzeJS(code) {
+  const ast = parser.parse(code, { sourceType: "module", plugins: ["jsx", "typescript"] });
+  let functions = [];
+  let variables = [];
+  traverse(ast, {
+    FunctionDeclaration(path) { functions.push(path.node.id ? path.node.id.name : "anonymous"); },
+    VariableDeclarator(path) { if (path.node.id.name) variables.push(path.node.id.name); }
+  });
+  return { language: "javascript", functions, variables, totalFunctions: functions.length, totalVariables: variables.length, errors: [] };
+}
 
 app.post("/api/analyze", (req, res) => {
   try {
     const code = req.body.code || "";
+    const langInput = (req.body.language || "").toLowerCase();
     if (!code) return res.json({ ok: false, error: "Code kosong" });
 
-    // Kalau sudah pernah di-analyze, langsung jawab dari cache, tidak analyze lagi
     if (cache.has(code)) {
       return res.json({ ok: true, fromCache: true, ...cache.get(code) });
     }
 
-    const ast = parser.parse(code, {
-      sourceType: "module",
-      plugins: ["jsx", "typescript"]
-    });
+    // Teka bahasa kalau tak diberi
+    let isPython = langInput.includes("py");
+    if (!langInput) {
+      if (/^\s*def\s+|^\s*class\s+|print\(|import\s+\w+/.m.test(code)) isPython = true;
+    }
 
-    let functions = [];
-    let variables = [];
-    let errors = [];
+    const hasil = isPython ? analyzePython(code) : analyzeJS(code);
+    hasil.ok = true;
 
-    traverse(ast, {
-      FunctionDeclaration(path) {
-        functions.push(path.node.id ? path.node.id.name : "anonymous");
-      },
-      VariableDeclarator(path) {
-        variables.push(path.node.id.name);
-      }
-    });
-
-    const hasil = {
-      ok: true,
-      functions: functions,
-      variables: variables,
-      totalFunctions: functions.length,
-      totalVariables: variables.length,
-      errors: errors
-    };
-
-    // Simpan ke cache, kalau sudah 5000, hapus semua biar tidak penuh
     if (cache.size > 5000) cache.clear();
     cache.set(code, hasil);
-
     res.json({ ok: true, fromCache: false, ...hasil });
   } catch (e) {
     res.json({ ok: false, error: e.message });
   }
 });
 
-// INI JANGAN DIUBAH, UNTUK UPPCODER
 app.listen(process.env.PORT || 3000, "0.0.0.0", () => {
-  console.log("Jalan, RAM max 2GB");
+  console.log("Jalan, RAM max 1GB Cloady");
 });
