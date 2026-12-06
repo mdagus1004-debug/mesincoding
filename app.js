@@ -1,4 +1,4 @@
-// M@vix Code V2 - app.js FINAL: Anti Ngarang Nomor + Nomor Sinkron + Klik Baris + Sisa Limit Groq
+// M@vix Code V2 - app.js FINAL: Anti Ngarang Nomor + Nomor Sinkron 22px + Klik Baris + Sisa Limit Groq
 let $ = id => document.getElementById(id);
 let state = JSON.parse(localStorage.getItem("mavix_v2") || "null") || {
   proyek: [{ nama: "Proyek 1", file: [{ nama: "index.html", isi: "<!DOCTYPE html>\n<html>\n<head><title>Hai</title></head>\n<body>\n<h1 id=\"judul\">Halo M@vix</h1>\n<button onclick=\"ganti()\">Ganti</button>\n<script>\nfunction ganti(){ document.getElementById('judul').textContent = 'Berhasil!'; }\n</script>\n</body>\n</html>" }] }],
@@ -40,7 +40,6 @@ function escapeHtml(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;"
 function tampilHasilAI(teks){
   let out = $("output"); if(!out) return;
   let esc = escapeHtml(teks);
-  // Pola: FILE: bos.js ... baris: 0012 atau baris 12 atau 0012|
   esc = esc.replace(/FILE:\s*([A-Za-z0-9_\-\.\/]+)/g, '<b style="color:#A99AC8">FILE: $1</b>');
   esc = esc.replace(/(?:baris|Baris|BARIS)\s*:?\s*0*(\d+)/g, '<button class="btn-lompat-baris" data-baris="$1" style="background:#A99AC8;color:#fff;border:none;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer">📍 Baris $1</button>');
   esc = esc.replace(/\b0*(\d{1,4})\|/g, '<button class="btn-lompat-baris" data-baris="$1" style="background:#eee;color:#333;border:none;padding:0 6px;border-radius:6px;font-size:11px;cursor:pointer">000$1|</button>');
@@ -48,7 +47,6 @@ function tampilHasilAI(teks){
   out.querySelectorAll(".btn-lompat-baris").forEach(b=>{
     b.onclick = ()=>{
       let no = parseInt(b.dataset.baris);
-      // Coba tebak file dari baris di sekitar tombol, kalau tidak ketemu pakai file aktif
       let teksSekitar = out.textContent.slice(0, out.textContent.indexOf("Baris "+b.dataset.baris));
       let mFile = [...teksSekitar.matchAll(/FILE:\s*([A-Za-z0-9_\-\.\/]+)/g)].pop();
       let namaFile = mFile ? mFile[1] : fileAktif().nama;
@@ -60,9 +58,6 @@ function tampilHasilAI(teks){
     };
   });
   if($("waktuHasil")) $("waktuHasil").textContent = new Date().toLocaleTimeString("id-ID");
-}
-function tampilHasilAIKeDiskusi(teks){
-  return teks; // diskusi tetap teks polos biar tidak berat
 }
 
 // ---------- STATUS GROQ + SISA LIMIT ----------
@@ -337,7 +332,8 @@ function updateInfoBaris(){
   updateNomorBaris();
 }
 
-// ---------- NOMOR BARIS - SINKRON, 1 FUNGSI SAJA ----------
+// ---------- NOMOR BARIS - SINKRON 22px, 1 FUNGSI SAJA ----------
+const TINGGI_BARIS = 22;
 function updateNomorBaris(){
   let ta=$("codeBos"); let ln=$("lineNumbers");
   if(!ta||!ln) return;
@@ -367,8 +363,7 @@ function lompatKeBaris(noBaris){
   for(let i=0;i<noBaris-1;i++) pos+=lines[i].length+1;
   ta.focus();
   ta.setSelectionRange(pos,pos+lines[noBaris-1].length);
-  // Pakai line-height yang sama dengan CSS: 22px, jangan 27.2 lagi
-  ta.scrollTop=(noBaris-5)*22;
+  ta.scrollTop=(noBaris-5)*TINGGI_BARIS;
   updateNomorBaris();
 }
 
@@ -399,7 +394,7 @@ function lompatKeHasilCari(idx){
   let startKata=lineText.toLowerCase().indexOf(kataCariTerakhir.toLowerCase()); if(startKata===-1) startKata=0;
   $("codeBos").focus();
   $("codeBos").setSelectionRange(pos+startKata,pos+startKata+kataCariTerakhir.length);
-  $("codeBos").scrollTop=(noBaris-5)*22;
+  $("codeBos").scrollTop=(noBaris-5)*TINGGI_BARIS;
   if($("cariInfo")) $("cariInfo").textContent=(indexCari+1)+" / "+hasilCari.length;
   if($("cariHasilBaris")) $("cariHasilBaris").textContent="Baris "+noBaris+" • "+lineText.trim().slice(0,60);
   updateNomorBaris();
@@ -547,7 +542,6 @@ async function kirimKeGroq(mode, pertanyaan, kode, pakaiKeEditor=false){
   simpanDariEditor();
   let url=(state.renderUrl||"").replace(/\/$/,"");
   if(!url) return alert("Isi dulu URL Render di Pengaturan!");
-  // Kunci anti ngarang: kode yang dikirim selalu pakai nomor baris
   let kodeKirim = kode;
   if(kodeKirim && !sudahAdaNomor(kodeKirim) && mode!=="buat"){
     kodeKirim = denganNomorBaris(kodeKirim);
@@ -575,7 +569,6 @@ async function kirimKeGroq(mode, pertanyaan, kode, pakaiKeEditor=false){
       let m=teks.match(/```(?:\w+)?\n([\s\S]*?)```/);
       if(m){
         let bersih = tanpaNomorBaris(m[1].trim());
-        // Jangan timpa kalau hasil Groq kosong / jauh lebih pendek aneh
         if(bersih.length>20){
           $("codeBos").value=bersih; simpanDariEditor(); updateInfoBaris();
         }
