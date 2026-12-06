@@ -7,7 +7,7 @@ require('dotenv').config();
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, '.')));
 
 const GROQ_KEY = process.env.GROQ_API_KEY;
 const MODEL = 'llama-3.3-70b-versatile';
@@ -16,7 +16,6 @@ const MODEL = 'llama-3.3-70b-versatile';
 function deteksiBahasa(kode) {
   const k = kode.trim().toLowerCase();
   if (k.startsWith('<') || k.includes('<!doctype') || k.includes('<html')) return 'html';
-  // JSON dulu sebelum CSS/TS, biar gak ketuker
   if (k.startsWith('{') || k.startsWith('[')) {
     try { JSON.parse(kode); return 'json'; } catch {}
   }
@@ -24,13 +23,11 @@ function deteksiBahasa(kode) {
   if (k.includes('def ') && k.includes(':') && (k.includes('print(') || k.includes('import '))) return 'python';
   if (k.includes('local ') && k.includes('end') && !k.includes('{')) return 'lua';
   if (k.includes('select ') && k.includes('from ')) return 'sql';
-  // CSS terakhir, biar TS gak ketuker CSS
   if (k.includes('{') && k.includes(':') && k.includes(';') && !k.includes('function') && !k.includes('const ') && !k.includes('let ')) return 'css';
   return 'javascript';
 }
 
 // ---------- CROSS-FILE INDEX (LEVEL 3) ----------
-// Simpan index di memory, karena 1 orang aja, gak perlu DB berat
 let CROSS_INDEX = { htmlIds: new Set(), htmlClasses: new Set(), cssClasses: new Set(), jsGetIds: new Set(), jsonKeys: new Set() };
 
 function updateCrossIndex(kode, bahasa) {
@@ -51,21 +48,15 @@ function updateCrossIndex(kode, bahasa) {
 
 function cekCrossFile() {
   const hasil = [];
-  // JS manggil id yang gak ada di HTML
   for (let id of CROSS_INDEX.jsGetIds) {
     if (CROSS_INDEX.htmlIds.size > 0 && !CROSS_INDEX.htmlIds.has(id)) {
       hasil.push({ mesin: 'Cross-File Index (HTML-JS)', level: 'error', pesan: `getElementById('${id}') tapi id '${id}' gak ada di HTML manapun`, line: 1 });
     }
   }
-  // CSS class gak kepake di HTML
   for (let cls of CROSS_INDEX.cssClasses) {
     if (CROSS_INDEX.htmlClasses.size > 0 && !CROSS_INDEX.htmlClasses.has(cls)) {
       hasil.push({ mesin: 'Cross-File Index (CSS-HTML)', level: 'warning', pesan: `Class .${cls} di CSS gak kepake di HTML manapun`, line: 1 });
     }
-  }
-  // JS manggil key JSON yang gak ada
-  for (let key of CROSS_INDEX.jsonKeys) {
-    // dicek di lapis 4 aja, biar gak dobel
   }
   return hasil;
 }
@@ -172,7 +163,6 @@ async function cekLapis2(kode, bahasa) {
 
   if (lang === 'json') {
     try { JSON.parse(kode); } catch (e) { push('JSON Parser (Asli)', 'error', e.message, 1); }
-    // Cek key duplikat secara teks, karena JSON.parse gak ngasih tau duplikat
     const keys = [...kode.matchAll(/"([^"]+)"\s*:/g)].map(m => m[1]);
     const seenKeys = new Set();
     keys.forEach(k => { if (seenKeys.has(k)) push('JSON Checker', 'warning', `Key "${k}" duplikat di JSON`, 1); seenKeys.add(k); });
@@ -203,23 +193,18 @@ async function cekLapis2(kode, bahasa) {
   return hasil.filter(h => { const k = h.mesin + h.pesan + h.line; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
-// ---------- LAPIS 4: DATA FLOW / TAINT (BARU) ----------
-// Ngikutin aliran data: input user -> variabel -> innerHTML / eval / fetch
+// ---------- LAPIS 4: DATA FLOW / TAINT ----------
 function cekLapis4(kode, bahasa) {
   const hasil = [];
   const push = (mesin, level, pesan, line = 1) => hasil.push({ mesin, level, pesan, line });
   if (!['javascript','js','typescript','ts'].includes(bahasa)) return hasil;
-
   const lines = kode.split('\n');
-  // 1. Cari sumber kotor (taint source)
   const taintedVars = new Set();
   lines.forEach((line, idx) => {
-    // input dari user
     if (/\.value|prompt\(|location\.search|localStorage|fetch\(/.test(line)) {
       const m = line.match(/(?:const|let|var)\s+(\w+)\s*=/);
       if (m) taintedVars.add(m[1]);
     }
-    // 2. Cek apakah variabel kotor masuk ke tempat bahaya
     for (let v of taintedVars) {
       if (line.includes(v) && line.includes('innerHTML')) {
         push('Data Flow (Taint - XSS)', 'error', `Variabel '${v}' dari input user langsung masuk ke innerHTML tanpa dibersihin. Bisa XSS. Pakai textContent atau DOMPurify.`, idx + 1);
@@ -227,14 +212,10 @@ function cekLapis4(kode, bahasa) {
       if (line.includes(v) && line.includes('eval(')) {
         push('Data Flow (Taint - Injection)', 'error', `Variabel '${v}' dari user masuk ke eval(). Bisa injection.`, idx + 1);
       }
-      // 3. Propagasi: a = b (b kotor -> a ikut kotor)
       const prop = line.match(/(?:const|let|var)\s+(\w+)\s*=\s*.*\b(\w+)\b/);
       if (prop && taintedVars.has(prop[2]) && !taintedVars.has(prop[1])) taintedVars.add(prop[1]);
     }
   });
-
-  // 4. Cek JSON key yang dipanggil JS tapi gak ada di JSON
-  // Misal JS: data.nma, JSON punya key 'nama'
   if (CROSS_INDEX.jsonKeys.size > 0) {
     const usedKeys = [...kode.matchAll(/\.(\w+)/g)].map(m => m[1]);
     usedKeys.forEach(k => {
@@ -246,22 +227,18 @@ function cekLapis4(kode, bahasa) {
   return hasil;
 }
 
-// ---------- LAPIS 5-6: SIMULASI + TES OTOMATIS (BARU - isolated-vm) ----------
-// 1 Orang aja, jadi gak perlu antrian. Timeout 3 detik, bunuh paksa kalau hang.
+// ---------- LAPIS 5-6: SIMULASI + TES OTOMATIS ----------
 async function cekLapis56(kode, bahasa) {
   const hasil = [];
-  if (!['javascript','js'].includes(bahasa)) return hasil; // Cuma JS yang disimulasi, TS/HTML/CSS gak usah
+  if (!['javascript','js'].includes(bahasa)) return hasil;
   let ivm = null;
   try { ivm = await import('isolated-vm'); } catch { return [{ mesin: 'Simulasi (isolated-vm)', level: 'info', pesan: 'isolated-vm belum terinstall di Render. Jalankan npm install isolated-vm', line: 1 }]; }
   const push = (mesin, level, pesan, line = 1) => hasil.push({ mesin, level, pesan, line });
-
   try {
-    const isolate = new ivm.Isolate({ memoryLimit: 64 }); // Cuma 64MB, biar gak makan RAM Render
+    const isolate = new ivm.Isolate({ memoryLimit: 64 });
     const context = await isolate.createContext();
     const jail = context.global;
     await jail.set('global', jail.derefInto());
-
-    // Mock DOM minimal, biar kode yang manggil document gak error langsung
     const mockScript = `
       global.document = { getElementById: (id) => ({ innerHTML: '', textContent: '', value: 'test', addEventListener:()=>{} }), querySelector: ()=>({}), createElement: ()=>({}) };
       global.window = global;
@@ -270,8 +247,6 @@ async function cekLapis56(kode, bahasa) {
       global.__results = {};
     `;
     await context.eval(mockScript, { timeout: 1000 });
-
-    // Coba jalanin kode user, timeout 3000ms
     try {
       await context.eval(kode, { timeout: 3000 });
       push('Simulasi Jalan (Level 5)', 'info', `Kode berhasil dijalanin di sandbox tanpa error runtime.`, 1);
@@ -280,10 +255,8 @@ async function cekLapis56(kode, bahasa) {
       else push('Simulasi Jalan (Level 5)', 'error', `Runtime Error pas dijalanin: ${e.message}`, 1);
       return hasil;
     }
-
-    // Level 6: Tes Otomatis - cari fungsi, coba panggil dengan input dummy
     const fnNames = [...kode.matchAll(/function\s+(\w+)\s*\(/g)].map(m => m[1]);
-    for (let fn of fnNames.slice(0, 3)) { // Cuma 3 fungsi pertama, biar gak berat
+    for (let fn of fnNames.slice(0, 3)) {
       try {
         const testCode = `try { global.__results['${fn}'] = String(${fn}(2,3)); } catch(e){ global.__results['${fn}'] = 'ERROR:' + e.message }`;
         await context.eval(testCode, { timeout: 1000 });
@@ -292,7 +265,6 @@ async function cekLapis56(kode, bahasa) {
         else push('Tes Otomatis (Level 6)', 'info', `Fungsi ${fn}(2,3) dites, hasilnya: ${res}`, 1);
       } catch {}
     }
-
     isolate.dispose();
   } catch (e) {
     push('Simulasi (isolated-vm)', 'warning', `Simulasi gagal: ${e.message}`, 1);
@@ -356,7 +328,7 @@ app.post('/api/chat', async (req, res) => {
   } catch (e) { res.json({ reply: 'Error: ' + e.message }); }
 });
 
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log('M@vix jalan di ' + PORT));
