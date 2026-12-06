@@ -1,5 +1,5 @@
-// M@vix Code V2 - sw.js - AUTO UPDATE - TIDAK PERLU GANTI VERSI LAGI
-const VERSI = "mavix-v4";
+// M@vix Code V3 - sw.js - FIX: Jangan cache API + GitHub
+const VERSI = "mavix-v5"; // Naikin dari v4 ke v5, biar cache lama otomatis kebuang
 
 self.addEventListener("install", e => {
   self.skipWaiting();
@@ -14,13 +14,27 @@ self.addEventListener("activate", e => {
 });
 
 self.addEventListener("fetch", e => {
-  if(e.request.url.includes("onrender.com") || e.request.url.includes("groq.com") || e.request.url.includes("/ai")){
-    return fetch(e.request);
+  const url = e.request.url;
+
+  // 1. JANGAN PERNAH CACHE / SENTUH: API + Groq + GitHub + POST
+  // Ini yang paling penting, biar hasil cek bug selalu baru
+  if (
+    e.request.method !== 'GET' ||
+    url.includes('/api/') ||
+    url.includes('/cek-bug') ||
+    url.includes('groq.com') ||
+    url.includes('api.github.com') ||
+    url.includes('raw.githubusercontent.com') ||
+    url.includes('onrender.com')
+  ) {
+    return; // Biarin browser fetch langsung, gak lewat Service Worker
   }
-  // Selalu ambil dari GitHub dulu, kalau internet mati baru pakai cache
+
+  // 2. Cuma cache file statis: HTML, CSS, JS lokal, gambar
+  // Network-first: coba internet dulu, kalau mati baru pakai cache
   e.respondWith(
     fetch(e.request).then(res => {
-      if(res.ok && e.request.method === "GET"){
+      if(res.ok){
         let salinan = res.clone();
         caches.open(VERSI).then(c => c.put(e.request, salinan));
       }
@@ -28,7 +42,13 @@ self.addEventListener("fetch", e => {
     }).catch(() => {
       return caches.match(e.request).then(cached => {
         if(cached) return cached;
-        return caches.match("./index.html");
+        // FIX: Cuma fallback ke index.html kalau yang diminta memang halaman (navigation)
+        // Kalau yang diminta CSS/JS, jangan balikin HTML, nanti ancur
+        if(e.request.mode === 'navigate'){
+          return caches.match("./index.html");
+        }
+        // Kalau bukan navigation dan gak ada cache, biarin error, jangan bohongin browser
+        return new Response('Offline', { status: 503 });
       });
     })
   );
