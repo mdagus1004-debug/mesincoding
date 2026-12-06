@@ -1,77 +1,161 @@
-const express = require('express');
-const parser = require('@babel/parser');
-const traverse = require('@babel/traverse').default;
+// M@vix Code V2 - server.js - Taruh di Render, 1 file saja
+// Semua cek bug + cacat logika + buat kode + perbaiki -> GROQ SEMUA
+// Tidak ada lagi cek lokal pakai regex
+// Env di Render: GROQ_API_KEY, PORT
+const express = require("express");
+const cors = require("cors");
 const app = express();
-app.use(express.json({ limit: '10mb' }));
+app.use(cors());
+app.use(express.json({ limit: "5mb" }));
+const PORT = process.env.PORT || 3000;
+const GROQ_KEY = process.env.GROQ_API_KEY || "";
+const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
-// Biar JetBrains boleh panggil dari mana-mana
-app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
-  res.header('Access-Control-Allow-Headers', 'Content-Type');
-  res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  if (req.method === 'OPTIONS') return res.sendStatus(200);
-  next();
-});
-
-const cache = new Map();
-
-// Biar buka link kosong tak Cannot GET lagi
-app.get("/", (req, res) => {
-  res.json({ ok: true, message: "Server jalan - Cloady 1GB", endpoints: ["/status", "/api/analyze"] });
-});
-
-app.get("/status", (req, res) => {
-  res.json({ ok: true, message: "Server 1 orang jalan - RAM 1GB Cloady", cacheSize: cache.size, memory: process.memoryUsage() });
-});
-
-// --- ANALYZE PYTHON CARA SIMPLE ---
-function analyzePython(code) {
-  let functions = [...code.matchAll(/^def\s+([a-zA-Z_][a-zA-Z0-9_]*)/gm)].map(m => m[1]);
-  let classes = [...code.matchAll(/^class\s+([a-zA-Z_][a-zA-Z0-9_]*)/gm)].map(m => m[1]);
-  let variables = [...code.matchAll(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*=/gm)].map(m => m[1]);
-  let imports = [...code.matchAll(/^(?:import|from)\s+([a-zA-Z0-9_\.]+)/gm)].map(m => m[1]);
-  return { language: "python", functions, classes, variables, imports, totalFunctions: functions.length, totalVariables: variables.length, errors: [] };
+function modelDariJenis(jenis){
+  if(jenis === "bikin") return "moonshotai/kimi-k2-instruct-0905";
+  if(jenis === "pintar") return "nvidia/nemotron-nano-9b-v2";
+  if(jenis === "gambar") return "meta-llama/llama-4-scout-17b-16e-instruct";
+  return "openai/gpt-oss-120b";
 }
 
-// --- ANALYZE JS CARA BABEL ---
-function analyzeJS(code) {
-  const ast = parser.parse(code, { sourceType: "module", plugins: ["jsx", "typescript"] });
-  let functions = [];
-  let variables = [];
-  traverse(ast, {
-    FunctionDeclaration(path) { functions.push(path.node.id ? path.node.id.name : "anonymous"); },
-    VariableDeclarator(path) { if (path.node.id.name) variables.push(path.node.id.name); }
+function promptSistem(mode){
+  if(mode === "cek-ai") return `Kamu M@vix, senior programmer yang jujur dan teliti. Tugas kamu cek kode ini sampai ke akar.
+
+Cek SEMUA ini, jangan ada yang kelewat:
+1. TYPO - salah ketik: consol, colour, getElementByID, documen, dll
+2. SYNTAX - kurung { ( [ belum tutup, titik koma, tanda kutip
+3. ID HILANG - getElementById("...") tapi id itu tidak ada di HTML
+4. VARIABEL / FUNGSI - dipakai tapi tidak pernah dibuat, atau dibuat tapi tidak pernah dipakai
+5. CACAT LOGIKA - yang bikin hasil salah, contoh:
+   - kondisi terbalik (if salah)
+   - perulangan tidak berhenti / tidak jalan
+   - hitungan salah (tambah harusnya kali, dll)
+   - variabel ketimpa / ke-reset
+   - fungsi dipanggil sebelum dibuat
+   - data kosong tidak dicek (null / undefined)
+   - perbandingan pakai = bukan == / ===
+6. NAMA BINGUNG - variabel a, b, x, data1, dll, sarankan nama yang jelas
+7. PERFORMA - yang bikin lambat
+
+Jawab bahasa Indonesia sederhana, format persis ini:
+🔴 BUG BERAT (bikin error / hasil salah)
+🟡 TYPO & KURANG TELITI
+🧠 CACAT LOGIKA (jelaskan kenapa salah + contoh input yang bikin salah)
+🟢 PERFORMA
+✅ YANG SUDAH BAGUS
+💡 SARAN PERBAIKAN (singkat saja, jangan buat ulang semua kode)
+
+Jangan bilang "kode sudah bagus" kalau masih ada bug. Jangan buat kode baru yang panjang.`;
+
+  if(mode === "perbaiki") return `Kamu M@vix. Perbaiki kode ini sampai benar-benar jalan, termasuk bug + cacat logika + typo.
+Jangan ubah maksud / logika utama user.
+Balas HANYA dengan 1 blok kode lengkap yang sudah diperbaiki, tanpa penjelasan panjang di depan.
+Setelah blok kode, tulis 1-3 baris saja: apa yang kamu perbaiki dan kenapa. Bahasa Indonesia.`;
+
+  if(mode === "pecah") return `Kamu M@vix. Pecah kode ini jadi beberapa file kecil yang rapi.
+Jawab dengan format:
+FILE: nama file
+\`\`\`
+isi file
+\`\`\`
+Ulangi untuk setiap file. Di akhir, 2 baris cara pakainya. Bahasa Indonesia.`;
+
+  if(mode === "terjemah") return `Kamu M@vix. Terjemahkan kode ini ke bahasa target, pertahankan logikanya 100%, perbaiki juga bug logika kalau ketemu.
+Balas HANYA dengan 1 blok kode hasil terjemahan. Setelah kode, 1 baris: apa yang diubah.`;
+
+  if(mode === "jelaskan") return `Kamu M@vix, guru yang sabar. Jelaskan dengan bahasa Indonesia sederhana seperti ke anak SMP.
+Pakai contoh dari kehidupan sehari-hari. Singkat, jangan bertele-tele.
+Kalau ada kode, jelaskan baris per baris yang penting saja.`;
+
+  if(mode === "cek") return `Kamu M@vix. Cek LOGIKANYA saja secara mendalam. Jangan bahas syntax.
+Jawab: apakah hasil hitungannya benar untuk semua input? Coba pikirkan input aneh: 0, kosong, negatif, huruf, data besar.
+Kalau ada yang salah, kasih contoh input + hasil yang salah + hasil yang seharusnya. Bahasa Indonesia.`;
+
+  return `Kamu M@vix, pembuat kode handal. Buatkan kode yang diminta sampai lengkap dan bisa langsung jalan.
+Jawab dengan 1 blok kode lengkap, lalu 2-3 baris penjelasan singkat bahasa Indonesia: cara pakai + apa yang dibuat.
+Jangan potong kode. Kalau panjang, tetap buat lengkap.`;
+}
+
+function potongKode(kode){
+  if(!kode) return "";
+  if(kode.length <= 15000) return kode;
+  return kode.slice(0, 9000) + "\n\n... [KODE DIPOTONG, total " + kode.length + " karakter, kirim per bagian kalau mau dicek semua] ...\n\n" + kode.slice(-4000);
+}
+
+async function panggilGroq(mode, jenis, isi){
+  if(!GROQ_KEY) return "❌ GROQ_API_KEY belum diisi di Render.\n\nCara isi:\n1. Buka dashboard Render\n2. Pilih service ini\n3. Environment > Add Environment Variable\n4. Key: GROQ_API_KEY, Value: gsk_xxx kamu\n5. Save, tunggu deploy ulang.";
+  let model = modelDariJenis(jenis);
+  let r = await fetch(GROQ_URL, {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + GROQ_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: model,
+      messages: [
+        { role: "system", content: promptSistem(mode) },
+        { role: "user", content: isi }
+      ],
+      temperature: 0.2,
+      max_tokens: 4000
+    })
   });
-  return { language: "javascript", functions, variables, totalFunctions: functions.length, totalVariables: variables.length, errors: [] };
+  let j = await r.json().catch(() => ({}));
+  if(!r.ok) return "❌ Groq error " + r.status + ": " + (j.error && j.error.message ? j.error.message : JSON.stringify(j).slice(0, 600)) + "\n\nKalau error 429 = token habis / terlalu sering, tunggu 1 menit lalu coba lagi.";
+  return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "Tidak ada jawaban dari Groq.";
 }
 
-app.post("/api/analyze", (req, res) => {
-  try {
-    const code = req.body.code || "";
-    const langInput = (req.body.language || "").toLowerCase();
-    if (!code) return res.json({ ok: false, error: "Code kosong" });
+app.get("/", (req, res) => { res.json({ ok: true, nama: "M@vix Code V2 - Full Groq", waktu: new Date().toISOString() }); });
+app.get("/tes", (req, res) => {
+  res.json({ teks: "✅ Server V2 Jalan.\nGroq: " + (GROQ_KEY ? "Terpasang ✅" : "Belum diisi ❌") + "\nModel:\n- Cepat: gpt-oss-120b\n- Bikin: kimi-k2\n- Pintar: nemotron-nano-9b\n- Gambar: llama-4-scout\n\nSemua cek bug + cacat logika dialihkan ke Groq. Tidak ada lagi cek lokal." });
+});
 
-    if (cache.has(code)) {
-      return res.json({ ok: true, fromCache: true, ...cache.get(code) });
+app.post("/ai", async (req, res) => {
+  try{
+    let b = req.body || {};
+    let mode = b.mode || "buat";
+    let jenis = b.model || "cepat";
+    let kode = potongKode(b.kode || "");
+    let files = b.files || [];
+    let pertanyaan = b.pertanyaan || "";
+    let target = b.targetBahasa || "";
+
+    // Gabung semua file jadi 1 konteks biar Groq bisa cek antar file
+    let semuaFile = "";
+    if(files.length){
+      semuaFile = files.map(f => "\n\n===== FILE: " + f.nama + " =====\n" + (f.isi || "").slice(0, 6000)).join("");
     }
 
-    // Teka bahasa kalau tak diberi
-    let isPython = langInput.includes("py");
-    if (!langInput) {
-      if (/^\s*def\s+|^\s*class\s+|print\(|import\s+\w+/.m.test(code)) isPython = true;
+    let isi = "";
+    if(mode === "cek-ai"){
+      isi = "Cek kode ini sampai ke akar, cari SEMUA bug + typo + ID hilang + cacat logika:\n\n===== FILE YANG DIBUKA =====\n```\n" + kode + "\n```\n\n===== SEMUA FILE DI PROYEK (untuk cek ID antar file) =====\n" + (semuaFile || "(tidak ada)") + "\n\nPermintaan user: " + pertanyaan;
+    } else if(mode === "perbaiki"){
+      isi = "Perbaiki kode ini sampai benar:\n```\n" + kode + "\n```\n\nSemua file:\n" + semuaFile + "\n\nPermintaan user: " + pertanyaan;
+    } else if(mode === "pecah"){
+      isi = "Pecah kode ini:\n```\n" + kode + "\n```\n\nPermintaan: " + pertanyaan;
+    } else if(mode === "terjemah"){
+      isi = "Terjemahkan kode ini ke " + target + ":\n```\n" + kode + "\n```\n\nSemua file untuk konteks:\n" + semuaFile;
+    } else if(mode === "jelaskan" || mode === "cek"){
+      isi = "Pertanyaan user: " + pertanyaan + "\n\nKode yang lagi dibuka:\n```\n" + kode + "\n```\n\nSemua file:\n" + semuaFile;
+    } else {
+      // buat
+      isi = "Buatkan: " + pertanyaan + "\n\nKode yang lagi dibuka (buat referensi, jangan rusak):\n```\n" + kode + "\n```\n\nSemua file di proyek:\n" + semuaFile;
     }
 
-    const hasil = isPython ? analyzePython(code) : analyzeJS(code);
-    hasil.ok = true;
-
-    if (cache.size > 5000) cache.clear();
-    cache.set(code, hasil);
-    res.json({ ok: true, fromCache: false, ...hasil });
-  } catch (e) {
-    res.json({ ok: false, error: e.message });
+    let teks = await panggilGroq(mode, jenis, isi);
+    res.json({ teks });
+  } catch(e){
+    res.json({ teks: "❌ Server error: " + e.message });
   }
 });
 
-app.listen(process.env.PORT || 3000, "0.0.0.0", () => {
-  console.log("Jalan, RAM max 1GB Cloady");
+app.post("/jalankan", async (req, res) => {
+  try{
+    let b = req.body || {};
+    let files = b.files || [];
+    let semuaFile = files.map(f => "\n\n===== FILE: " + f.nama + " =====\n" + (f.isi || "").slice(0, 6000)).join("");
+    // Jalankan juga lewat Groq, biar konsisten: tidak ada cek lokal lagi
+    let teks = await panggilGroq("cek-ai", "cepat", "Ini kode yang mau dijalankan. Cek apakah akan error saat dijalankan? Jelaskan errornya + cara perbaikinya. Jangan buat ulang semua kode.\n\n" + semuaFile);
+    res.json({ teks: "☁️ CEK JALANKAN VIA GROQ:\n\n" + teks });
+  } catch(e){ res.json({ teks: "❌ " + e.message }); }
 });
+
+app.listen(PORT, () => { console.log("M@vix V2 server jalan di port " + PORT); });
