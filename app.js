@@ -1,4 +1,4 @@
-// M@vix Code V2 - app.js FINAL: 3 Mode Mata + Auto Jam + Anti 413 + Multi-File + Import GitHub + Token + Nomor Baris + Cari
+// M@vix Code V2 - app.js FINAL: 3 Mode Mata + Auto Jam + Anti 413 + Multi-File + Import GitHub + Token + Nomor Baris + Cari + Sisa Limit Groq
 let $ = id => document.getElementById(id);
 let state = JSON.parse(localStorage.getItem("mavix_v2") || "null") || {
   proyek: [{ nama: "Proyek 1", file: [{ nama: "index.html", isi: "<!DOCTYPE html>\n<html>\n<head><title>Hai</title></head>\n<body>\n<h1 id=\"judul\">Halo M@vix</h1>\n<button onclick=\"ganti()\">Ganti</button>\n<script>\nfunction ganti(){ document.getElementById('judul').textContent = 'Berhasil!'; }\n</script>\n</body>\n</html>" }] }],
@@ -13,7 +13,109 @@ function proyek(){ return state.proyek[state.proyekAktif]; }
 function fileAktif(){ return proyek().file[state.fileAktif]; }
 let sedangAI = false, controllerAI = null, riwayatUndo = [], riwayatRedo = [];
 
-// ---------- STATUS GROQ ----------
+// ---------- STATUS GROQ + SISA LIMIT ----------
+let limitTerakhir = null;
+let detikTungguLimit = 0;
+let timerHitungMundur = null;
+function buatElemenLimit(){
+  if(document.getElementById("infoLimitGroq")) return document.getElementById("infoLimitGroq");
+  let status = $("statusGroq");
+  if(!status) return null;
+  let div = document.createElement("div");
+  div.id = "infoLimitGroq";
+  div.style.cssText = "font-size:10px;line-height:1.4;color:#8A7D6D;font-weight:600;white-space:pre-wrap";
+  div.textContent = "Sisa limit: mengecek...";
+  status.parentElement.appendChild(div);
+  return div;
+}
+function formatAngka(n){
+  if(n === null || n === undefined) return "-";
+  return n.toLocaleString("id-ID");
+}
+function tampilkanLimitGroq(limit){
+  if(!limit) return;
+  limitTerakhir = limit;
+  let el = buatElemenLimit();
+  if(!el) return;
+  // Hitung sisa token menit ini
+  let sisaToken = limit.sisaTokenMenit;
+  let limitToken = limit.limitTokenMenit;
+  let sisaReq = limit.sisaRequestHari !== null && limit.sisaRequestHari !== undefined ? limit.sisaRequestHari : limit.sisaRequestHariDay;
+  let limitReq = limit.limitRequestHari;
+  let teks = "";
+  if(sisaReq !== null && sisaReq !== undefined && limitReq){
+    teks += "Sisa " + formatAngka(sisaReq) + "/" + formatAngka(limitReq) + " request hari ini";
+  }
+  if(sisaToken !== null && sisaToken !== undefined && limitToken){
+    if(teks) teks += " • ";
+    teks += formatAngka(sisaToken) + "/" + formatAngka(limitToken) + " token menit ini";
+  }
+  if(limit.resetTokenMenit){
+    teks += " • Reset " + limit.resetTokenMenit;
+  } else if(limit.resetRequestHari){
+    teks += " • Reset " + limit.resetRequestHari;
+  }
+  if(!teks) teks = "Sisa limit: tidak ada data dari Groq";
+  el.textContent = teks;
+  // Warna peringatan
+  if(sisaToken !== null && sisaToken !== undefined && sisaToken < 1000){
+    el.style.color = "#f87171";
+    el.textContent = "⚠️ " + teks + " - Token mau habis, tunggu dulu!";
+  } else if(sisaToken !== null && sisaToken !== undefined && sisaToken < 3000){
+    el.style.color = "#f59e0b";
+    el.textContent = "⚠️ " + teks;
+  } else {
+    el.style.color = "#8A7D6D";
+  }
+  // Kunci tombol kalau token sudah sangat kecil
+  let kunci = (sisaToken !== null && sisaToken !== undefined && sisaToken < 500) || (sisaReq === 0);
+  let btnCek = $("btnCekAI");
+  let btnPerbaiki = $("btnPerbaiki");
+  let btnJet = $("btnJetBrains");
+  [btnCek, btnPerbaiki, btnJet].forEach(b => {
+    if(!b) return;
+    if(kunci){
+      b.disabled = true;
+      b.style.opacity = "0.4";
+      b.style.filter = "grayscale(1)";
+    } else {
+      b.disabled = false;
+      b.style.opacity = "1";
+      b.style.filter = "none";
+    }
+  });
+  // Kalau 429, hitung mundur otomatis buka kunci
+  if(limit.tungguDetik && limit.tungguDetik > 0){
+    mulaiHitungMundur(limit.tungguDetik);
+  }
+}
+function mulaiHitungMundur(detik){
+  detikTungguLimit = detik;
+  if(timerHitungMundur) clearInterval(timerHitungMundur);
+  let el = buatElemenLimit();
+  timerHitungMundur = setInterval(() => {
+    detikTungguLimit--;
+    if(el) el.textContent = "⏳ Tunggu " + detikTungguLimit + " detik lagi, token Groq lagi reset...";
+    if(detikTungguLimit <= 0){
+      clearInterval(timerHitungMundur);
+      cekLimitGroq();
+    }
+  }, 1000);
+}
+async function cekLimitGroq(){
+  let url = (state.renderUrl || "").replace(/\/$/, "");
+  if(!url) return;
+  let el = buatElemenLimit();
+  if(el) el.textContent = "Sisa limit: mengecek...";
+  try{
+    let r = await fetch(url + "/limit");
+    let j = await r.json();
+    if(j.limit) tampilkanLimitGroq(j.limit);
+    else if(el) el.textContent = "Sisa limit: server lama, update server.js dulu";
+  } catch(e){
+    if(el) el.textContent = "Sisa limit: tidak bisa cek, server mati?";
+  }
+}
 function setStatusGroq(ok, teks){
   let el = $("statusGroq");
   if(!el) return;
@@ -137,7 +239,7 @@ if($("btnFileBaru")) $("btnFileBaru").onclick = () => {
   state.fileAktif = proyek().file.length - 1; simpan(); renderProyekFile(); isiEditor();
 };
 
-// ---------- IMPORT GITHUB - BETUL UNTUK kasirmudah-web + TOKEN ----------
+// ---------- IMPORT GITHUB ----------
 function ambilTokenGitHub(){
   let token = localStorage.getItem("mavix_github_token") || "";
   if(token) return token;
@@ -246,13 +348,11 @@ function updateNomorBaris(){
   for(let i=1; i<=lines; i++){
     html += `<span class="ln${i===barisKursor?' aktif':''}">${i}</span>`;
   }
-  // Simpan tanda ketemu sebelum dihapus
   let ketemuSebelumnya = hasilCari.slice();
   let aktifSebelumnya = indexCari >= 0 ? hasilCari[indexCari] : -1;
   ln.innerHTML = html;
   ln.scrollTop = ta.scrollTop;
   if($("infoKolom")) $("infoKolom").textContent = "Baris " + barisKursor + ", Kolom " + kolom;
-  // Kembalikan tanda kuning kalau lagi cari
   if(ketemuSebelumnya.length){
     let semua = ln.querySelectorAll(".ln");
     ketemuSebelumnya.forEach(no => { if(semua[no-1]) semua[no-1].classList.add("ketemu"); });
@@ -443,6 +543,8 @@ document.querySelectorAll(".model-btn").forEach(b => {
     state.model = b.dataset.model; simpan();
     document.querySelectorAll(".model-btn").forEach(x => x.classList.remove("aktif")); b.classList.add("aktif");
     if($("keteranganModel")) $("keteranganModel").textContent = { cepat: "GPT-OSS 120B • Groq • Cepat", bikin: "Kimi K2 • Groq • Bikin", pintar: "Nemotron 9B • Groq • Pintar", gambar: "Llama Scout • Groq • Gambar" }[state.model];
+    // Ganti model = limit beda, cek ulang
+    cekLimitGroq();
   };
 });
 document.querySelectorAll(".mode-btn").forEach(b => {
@@ -450,13 +552,11 @@ document.querySelectorAll(".mode-btn").forEach(b => {
   if(b.dataset.mode === state.modeDiskusi) b.classList.add("aktif");
 });
 
-// ---------- GROQ + MULTI-FILE + ANTI 413 ----------
+// ---------- GROQ + MULTI-FILE + ANTI 413 + SISA LIMIT ----------
 function tampilLoading(teks){ if($("loadingTeks")) $("loadingTeks").textContent = teks || "Groq sedang mikir..."; if($("loadingGroq")) $("loadingGroq").style.display = "grid"; }
 function sembunyiLoading(){ if($("loadingGroq")) $("loadingGroq").style.display = "none"; }
 if($("btnBatalLoading")) $("btnBatalLoading").onclick = () => { if(controllerAI) controllerAI.abort(); sedangAI = false; sembunyiLoading(); };
 if($("btnStopAI")) $("btnStopAI").onclick = () => { if(controllerAI) controllerAI.abort(); sedangAI = false; sembunyiLoading(); };
-
-// INI PERBAIKAN 413: potong per file + total max 20000, jangan kirim mentah
 function gabungSemuaFile(){
   let hasil = "";
   for(let f of proyek().file){
@@ -473,6 +573,10 @@ function gabungSemuaFile(){
 function hitungTotalKarakterProyek(){ return proyek().file.reduce((total, f) => total + (f.isi || "").length, 0); }
 async function kirimKeGroq(mode, pertanyaan, kode, pakaiKeEditor = false){
   if(sedangAI) return alert("Tunggu, Groq masih mikir...");
+  // Cegah tekan kalau limit sudah habis
+  if(limitTerakhir && limitTerakhir.sisaTokenMenit !== null && limitTerakhir.sisaTokenMenit < 500){
+    if(!confirm("Token Groq tinggal " + limitTerakhir.sisaTokenMenit + ". Tetap paksa kirim? Bisa kena 429.")) return;
+  }
   simpanDariEditor();
   let url = (state.renderUrl || "").replace(/\/$/, "");
   if(!url) return alert("Isi dulu URL Render di Pengaturan!");
@@ -491,6 +595,7 @@ async function kirimKeGroq(mode, pertanyaan, kode, pakaiKeEditor = false){
       pindahLayar("hasil"); return "413";
     }
     let j = await res.json();
+    if(j.limit) tampilkanLimitGroq(j.limit);
     let teks = j.teks || "Tidak ada jawaban dari Groq.";
     if(teks.includes("❌")) setStatusGroq(false, "Groq Error");
     else setStatusGroq(true, "Groq Siap");
@@ -549,7 +654,9 @@ if($("btnTesServer")) $("btnTesServer").onclick = async () => {
   if($("output")) $("output").textContent = "⏳ Lagi tes Groq beneran..."; pindahLayar("hasil");
   try{
     let r = await fetch(state.renderUrl.replace(/\/$/, "") + "/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "jelaskan", model: state.model, pertanyaan: "Jawab hanya dengan kata: OK", kode: "", files: [] }) });
-    let j = await r.json(); let teks = j.teks || "";
+    let j = await r.json();
+    if(j.limit) tampilkanLimitGroq(j.limit);
+    let teks = j.teks || "";
     if(teks.includes("❌")){ setStatusGroq(false, "Groq Error"); if($("output")) $("output").textContent = "❌ GROQ GAGAL:\n\n" + teks; }
     else { setStatusGroq(true, "Groq Siap"); if($("output")) $("output").textContent = "✅ GROQ BENERAN JALAN!\n\nJawaban: " + teks.slice(0, 500); }
   } catch(e){ setStatusGroq(false, "Groq Error"); if($("output")) $("output").textContent = "❌ Server tidak bisa dihubungi: " + e.message; }
@@ -578,7 +685,7 @@ function jalankanPreview(){
 window.addEventListener("message", e => { if(e.data && e.data.type === "mavix-error" && $("kotakErrorPreview")){ $("kotakErrorPreview").style.display = "block"; $("kotakErrorPreview").textContent = "⚠️ Error di Preview: " + e.data.msg; } });
 if($("btnJalankanRender")) $("btnJalankanRender").onclick = async () => {
   simpanDariEditor(); tampilLoading("Groq sedang cek di server...");
-  try{ let r = await fetch(state.renderUrl.replace(/\/$/, "") + "/jalankan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ files: proyek().file }) }); let j = await r.json(); if($("output")) $("output").textContent = "☁️ PREDIKSI GROQ (bukan jalanin beneran):\n\n" + j.teks; pindahLayar("hasil"); }
+  try{ let r = await fetch(state.renderUrl.replace(/\/$/, "") + "/jalankan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ files: proyek().file }) }); let j = await r.json(); if(j.limit) tampilkanLimitGroq(j.limit); if($("output")) $("output").textContent = "☁️ PREDIKSI GROQ (bukan jalanin beneran):\n\n" + j.teks; pindahLayar("hasil"); }
   catch(e){ if($("output")) $("output").textContent = "❌ " + e.message; pindahLayar("hasil"); }
   finally{ sembunyiLoading(); }
 };
@@ -605,6 +712,7 @@ async function kirimDiskusi(){
   try{
     let res = await fetch(state.renderUrl.replace(/\/$/, "") + "/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: state.modeDiskusi, model: state.model, pertanyaan: teks, kode: gabungSemuaFile(), files: [], targetBahasa: $("pilihTerjemah") ? $("pilihTerjemah").value : "" }), signal: controllerAI.signal });
     let j = await res.json();
+    if(j.limit) tampilkanLimitGroq(j.limit);
     state.diskusi.push({ dari: "ai", teks: j.teks || "Tidak ada jawaban." });
     if((j.teks || "").includes("❌")) setStatusGroq(false, "Groq Error"); else setStatusGroq(true, "Groq Siap");
     if($("badgeDiskusi")) $("badgeDiskusi").style.display = "none";
@@ -671,3 +779,4 @@ daftarServiceWorker();
 buatTombolUpdate();
 buatTombolImportGitHub();
 setTimeout(updateNomorBaris, 300);
+setTimeout(cekLimitGroq, 500);
