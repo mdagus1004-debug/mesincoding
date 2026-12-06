@@ -6,6 +6,13 @@
 <title>M@vix Kill bug</title>
 <link rel="stylesheet" href="./style.css">
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  .ghBox{background:#2A2521;border:1px solid #3A332D;border-radius:12px;padding:12px;margin:10px 0}
+  .ghBox input{width:100%;padding:11px;border-radius:10px;border:1px solid #3A332D;background:#171412;color:#fff;margin:6px 0;box-sizing:border-box}
+  .ghBox button{width:100%;padding:12px;border:0;border-radius:10px;font-weight:700;cursor:pointer;margin-top:6px}
+  #listGithub button{display:block;width:100%;text-align:left;background:#2A2521;color:#E8E0D0;border:0;padding:10px;border-radius:10px;margin:4px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #listGithub button.aktif{background:#7A6A4F;color:#fff;font-weight:700}
+</style>
 </head>
 <body>
 <header><b>M@vix - Cek Error</b><span>21 MESIN</span></header>
@@ -23,6 +30,18 @@
     <option value="json">JSON</option>
   </select>
 
+  <!-- GITHUB - PUBLIK + PRIVAT, 1 KOTAK AJA -->
+  <div class="ghBox">
+    <b style="color:#E8E0D0">🐙 Import Project dari GitHub</b>
+    <p class="kecil" style="margin:4px 0">Publik: link aja cukup. Privat: link + token.</p>
+    <input id="ghRepo" placeholder="Tempel link repo, contoh: https://github.com/nama-kamu/project-ku">
+    <input id="ghToken" type="password" placeholder="Token GitHub (KOSONGIN kalau repo Publik, ISI kalau repo Privat)">
+    <p class="kecil" style="margin:2px 0">Token: GitHub > Settings > Developer settings > Personal access tokens > Fine-grained > cuma centang Contents: Read-only. Jangan share token ke orang.</p>
+    <button onclick="importGithub()" style="background:#7A6A4F;color:#fff">⬇ Import dari GitHub</button>
+    <div id="ghStatus" class="kecil" style="margin-top:6px">Belum import.</div>
+    <div id="listGithub"></div>
+  </div>
+
   <label> Ambil File </label>
   <button class="pilih" onclick="document.getElementById('fileInput').click()">Pilih File Dari HP</button>
   <input type="file" id="fileInput" style="display:none" onchange="bacaFile(event)">
@@ -38,12 +57,12 @@
   <div id="namaFile">Belum ada file dipilih</div>
 
   <label> Kode </label>
-  <textarea id="kode" placeholder="Tempel kode di sini, atau pilih file, atau scan QR..."></textarea>
+  <textarea id="kode" placeholder="Tempel kode di sini, atau pilih file, atau scan QR, atau import dari GitHub..."></textarea>
 
   <button class="cek" onclick="cekBug()">CEK BUG - 21 MESIN + GROQ</button>
   <button class="fix" onclick="pakaiFix()" id="btnFix" style="display:none">PAKAI FIX</button>
 
-  <div id="status">Siap. Pilih file / scan QR / tempel kode, tekan CEK BUG.</div>
+  <div id="status">Siap. Pilih file / scan QR / tempel kode / import GitHub, tekan CEK BUG.</div>
 
   <div id="hasilBox" style="display:none">
     <h3>HASIL CEK</h3>
@@ -55,13 +74,22 @@
 let fixTerakhir = '';
 let namaFileAktif = 'tanpa-nama';
 let html5Qr = null;
+let ghFiles = {}; // nama file -> isi, biar bisa ditekan satu-satu
+let ghRepoInfo = null;
 
 function bacaFile(e){
   let f = e.target.files[0];
   if(!f) return;
   namaFileAktif = f.name;
   document.getElementById('namaFile').textContent = f.name;
-  let n = f.name.toLowerCase();
+  tebakBahasaDariNama(f.name);
+  let r = new FileReader();
+  r.onload = function(){ document.getElementById('kode').value = r.result; };
+  r.readAsText(f);
+}
+
+function tebakBahasaDariNama(nama){
+  let n = nama.toLowerCase();
   let sel = document.getElementById('bahasa');
   if(n.endsWith('.py')) sel.value='python';
   else if(n.endsWith('.lua')) sel.value='lua';
@@ -71,9 +99,6 @@ function bacaFile(e){
   else if(n.endsWith('.sql')) sel.value='sql';
   else if(n.endsWith('.json')) sel.value='json';
   else if(n.endsWith('.js')) sel.value='javascript';
-  let r = new FileReader();
-  r.onload = function(){ document.getElementById('kode').value = r.result; };
-  r.readAsText(f);
 }
 
 // KAMERA SCAN QR - ngambil file dari QR
@@ -83,8 +108,6 @@ function bukaKamera(){
   html5Qr = new Html5Qrcode("reader");
   html5Qr.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 },
     (teksQR)=>{
-      // Kalau QR berisi kode langsung, masukin ke textarea
-      // Kalau QR berisi link kvdb / kode 6 digit, kasih tau user
       document.getElementById('kode').value = teksQR;
       document.getElementById('namaFile').textContent = 'Dari QR Kamera';
       namaFileAktif = 'dari-qr';
@@ -99,6 +122,104 @@ function bukaKamera(){
 function tutupKamera(){
   document.getElementById('kameraBox').style.display='none';
   if(html5Qr){ html5Qr.stop().then(()=>html5Qr.clear()).catch(()=>{}); html5Qr=null; }
+}
+
+// ===== GITHUB - PUBLIK + PRIVAT =====
+function parseRepoUrl(url){
+  url = url.trim().replace(/\/$/,'');
+  // terima: https://github.com/owner/repo , github.com/owner/repo , owner/repo
+  url = url.replace(/^https?:\/\//,'').replace(/^github\.com\//,'');
+  let parts = url.split('/').filter(Boolean);
+  if(parts.length < 2) return null;
+  return { owner: parts[0], repo: parts[1].replace(/\.git$/,'') };
+}
+
+async function importGithub(){
+  let url = document.getElementById('ghRepo').value;
+  let token = document.getElementById('ghToken').value.trim();
+  let st = document.getElementById('ghStatus');
+  let parsed = parseRepoUrl(url);
+  if(!parsed){ alert('Link repo-nya salah. Contoh: https://github.com/nama-kamu/project-ku'); return; }
+  let headers = { 'Accept': 'application/vnd.github+json' };
+  if(token) headers['Authorization'] = 'Bearer ' + token;
+
+  st.textContent = '⏳ Ngambil daftar file dari GitHub... ' + parsed.owner + '/' + parsed.repo + (token ? ' (mode Privat - pakai token)' : ' (mode Publik)');
+  ghFiles = {};
+  ghRepoInfo = parsed;
+
+  try{
+    // 1. Cari branch default-nya apa (main / master / dll) - biar gak salah
+    let resRepo = await fetch('https://api.github.com/repos/' + parsed.owner + '/' + parsed.repo, { headers });
+    if(resRepo.status === 404){ st.textContent = '❌ Repo gak ketemu. Cek link-nya, atau kalau privat, token-nya belum diisi / token-nya salah.'; return; }
+    if(resRepo.status === 401){ st.textContent = '❌ Token salah / kadaluarsa. Coba bikin token baru.'; return; }
+    if(!resRepo.ok){ st.textContent = '❌ GitHub error: ' + resRepo.status; return; }
+    let info = await resRepo.json();
+    let branch = info.default_branch || 'main';
+
+    // 2. Ambil semua file sekaligus (recursive tree)
+    let resTree = await fetch('https://api.github.com/repos/' + parsed.owner + '/' + parsed.repo + '/git/trees/' + branch + '?recursive=1', { headers });
+    let treeData = await resTree.json();
+    if(!treeData.tree){ st.textContent = '❌ Gagal ambil file: ' + (treeData.message || 'repo kosong?'); return; }
+
+    // Filter: cuma file kode, skip file gede & file sampah biar gak berat
+    let semua = treeData.tree.filter(t => t.type === 'blob');
+    let yangDiambil = semua.filter(t => {
+      let n = t.path.toLowerCase();
+      if(t.size && t.size > 200000) return false; // skip >200KB
+      if(n.includes('node_modules/') || n.includes('.git/') || n.endsWith('.png') || n.endsWith('.jpg') || n.endsWith('.jpeg') || n.endsWith('.mp3') || n.endsWith('.mp4') || n.endsWith('.zip')) return false;
+      return true;
+    });
+
+    st.textContent = '⏳ Download ' + yangDiambil.length + ' file... (dari total ' + semua.length + ')';
+    
+    // 3. Download satu-satu pakai raw.githubusercontent - paling ringan, gak kena limit API
+    for(let item of yangDiambil){
+      try{
+        let rawUrl = 'https://raw.githubusercontent.com/' + parsed.owner + '/' + parsed.repo + '/' + branch + '/' + item.path;
+        let r;
+        if(token){
+          // Kalau privat, raw harus pakai token juga
+          r = await fetch(rawUrl, { headers: { 'Authorization': 'Bearer ' + token } });
+        } else {
+          r = await fetch(rawUrl);
+        }
+        if(r.ok) ghFiles[item.path] = await r.text();
+      }catch(e){}
+    }
+
+    if(!Object.keys(ghFiles).length){ st.textContent = '❌ Gak ada file yang keambil. Repo-nya kosong?'; return; }
+
+    // 4. Tampilin list, semua bisa ditekan
+    let listEl = document.getElementById('listGithub');
+    listEl.innerHTML = '<b>📁 ' + parsed.repo + ' - ' + Object.keys(ghFiles).length + ' file - Tekan buat buka:</b>';
+    for(let nama in ghFiles){
+      let b = document.createElement('button');
+      b.textContent = '📄 ' + nama + '  <- TEKAN';
+      b.onclick = function(){
+        document.querySelectorAll('#listGithub button').forEach(x=>x.classList.remove('aktif'));
+        b.classList.add('aktif');
+        namaFileAktif = nama;
+        document.getElementById('namaFile').textContent = nama + ' (dari GitHub)';
+        document.getElementById('kode').value = ghFiles[nama];
+        tebakBahasaDariNama(nama);
+        document.getElementById('status').textContent = '📄 Buka: ' + nama + ' dari GitHub';
+      };
+      listEl.appendChild(b);
+    }
+    st.textContent = '✅ Berhasil! ' + Object.keys(ghFiles).length + ' file masuk dari GitHub.';
+    // Otomatis buka index.html duluan kalau ada
+    let indexNama = Object.keys(ghFiles).find(n=>n==='index.html' || n.endsWith('/index.html')) || Object.keys(ghFiles)[0];
+    if(indexNama){
+      namaFileAktif = indexNama;
+      document.getElementById('namaFile').textContent = indexNama + ' (dari GitHub)';
+      document.getElementById('kode').value = ghFiles[indexNama];
+      tebakBahasaDariNama(indexNama);
+      let btns = document.querySelectorAll('#listGithub button');
+      btns.forEach(b=>{ if(b.textContent.includes(indexNama)) b.classList.add('aktif'); });
+    }
+  }catch(e){
+    st.textContent = '❌ Gagal: ' + e.message;
+  }
 }
 
 function petaLapis1(kode){
