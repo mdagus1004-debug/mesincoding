@@ -79,7 +79,7 @@
   <textarea id="kode" placeholder="Tempel kode di sini, atau pilih file, atau scan QR, atau import dari GitHub..."></textarea>
 
   <div class="rowBtn">
-    <button class="cek" onclick="cekBug()">CEK BUG - LEVEL 1-6 + GROQ</button>
+    <button class="cek" onclick="cekBug()">CEK BUG - LEVEL 1-6 + AI</button>
     <button class="pilih" onclick="resetIndex()" style="max-width:130px">Reset Index</button>
   </div>
   <p class="kecil">Reset Index: pencet ini kalau ganti project, biar id/class dari project lama gak nyangkut dan gak bikin false alarm Cross-File.</p>
@@ -90,7 +90,7 @@
   <div id="hasilBox" style="display:none">
     <h3>HASIL CEK - <span id="bahasaHasil"></span> | Skor: <span id="skorHasil"></span> | Total Mesin: <span id="totalMesin"></span></h3>
     <div id="hasilList"></div>
-    <h3>GROQ - SARAN SENIOR DEV</h3>
+    <h3>AI - SARAN SENIOR DEV (FALLBACK OTOMATIS)</h3>
     <div id="groqBox">Belum ada saran.</div>
   </div>
 </div>
@@ -258,10 +258,10 @@ async function cekBug(){
   let kode = document.getElementById('kode').value;
   let bahasa = document.getElementById('bahasa').value;
   if(!kode.trim()){ alert('Kode masih kosong!'); return; }
-  document.getElementById('status').textContent = 'Mengecek... Level 1-6 + Groq, tunggu 3-10 detik...';
+  document.getElementById('status').textContent = 'Mengecek... Level 1-6 + AI, tunggu 3-10 detik...';
   document.getElementById('hasilBox').style.display='block';
   document.getElementById('hasilList').innerHTML = 'Mengecek Level 1-6... Simulasi dibatasi 3 detik biar Render gak hang.';
-  document.getElementById('groqBox').textContent = 'Nunggu Groq...';
+  document.getElementById('groqBox').textContent = 'Nunggu AI... (Groq -> OpenRouter Nemotron -> OpenRouter ERNIE)';
   document.getElementById('btnFix').style.display='none';
   try{
     let res = await fetch('/api/cek',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kode,bahasa})});
@@ -271,8 +271,18 @@ async function cekBug(){
     document.getElementById('skorHasil').textContent = data.lapis3?.skor ?? '-';
     document.getElementById('totalMesin').textContent = data.totalMesin ?? (data.lapis2||[]).length;
     document.getElementById('hasilList').innerHTML = grupHasil(data.lapis2);
-    document.getElementById('groqBox').textContent = data.lapis3?.saran || 'Groq gak bales.';
-    document.getElementById('status').textContent = 'Selesai - Level 1-6 + Groq';
+    // ===== TAMPIL AI MANA + LIMIT ASLI (BUKAN NGARANG) =====
+    let ai = data.lapis3?.aiYangJawab || 'Tidak ada AI yang berhasil';
+    let lim = data.lapis3?.limit;
+    let limText = 'Limit: tidak dikasih info limit oleh provider (bukan ngarang)';
+    if (lim && lim.sisa !== null && lim.sisa !== undefined) {
+      limText = `Limit asli dari ${lim.sumber || 'header AI'}: sisa ${lim.sisa} / limit ${lim.limit || '?'}` + (lim.reset ? ` | reset: ${lim.reset}` : '');
+    }
+    if (lim && lim.usage_asli) {
+      limText += ` | Token terpakai: ${lim.usage_asli.total_tokens} (prompt ${lim.usage_asli.prompt_tokens} + jawaban ${lim.usage_asli.completion_tokens})`;
+    }
+    document.getElementById('groqBox').textContent = `🤖 Dijawab oleh: ${ai}\n📦 Model: ${data.lapis3?.model || '-'}\n📊 ${limText}\n\n${data.lapis3?.saran || 'Semua AI gagal.'}`;
+    document.getElementById('status').textContent = 'Selesai - Level 1-6 + ' + ai;
     fixTerakhir = '';
   }catch(e){
     document.getElementById('hasilList').innerHTML = 'Gagal ke server: ' + e.message + ' - Cek server.js udah redeploy belum?';
