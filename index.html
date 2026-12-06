@@ -2,283 +2,139 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>M@vix Code - V2 + JetBrains Mode</title>
-<link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=6">
-<style>
-.editor-satu{background:#FFFDF8;height:340px;overflow:auto;padding:0}
-.editor-satu-isi{outline:none;font-family:'Consolas','Courier New',monospace;font-size:13px;line-height:22px;padding:10px 12px;white-space:pre;min-height:100%}
-.baris-kode{display:flex;align-items:flex-start;min-height:22px;line-height:22px;white-space:pre}
-.baris-kode .no{width:38px;flex-shrink:0;text-align:right;padding-right:10px;color:#A99E8E;user-select:none;font-size:13px;line-height:22px}
-.baris-kode .kode{flex:1;white-space:pre-wrap;word-break:break-all;color:#4A4238;font-size:13px;line-height:22px;outline:none}
-.baris-kode.aktif{background:#EDE9FE}
-.baris-kode.aktif .no{color:#5B21B6;font-weight:800}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M@vix - Cek Error - 21 Mesin</title>
+<link rel="stylesheet" href="./style.css">
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 </head>
 <body>
-<div class="bg-bulat b1"></div>
-<div class="bg-bulat b2"></div>
-<div class="bg-bulat b3"></div>
+<header><b>M@vix - Cek Error</b><span>21 MESIN</span></header>
 
-<header class="topbar">
-  <div class="logo">
-    <div class="logo-icon">M</div>
-    <div>
-      <b>M@vix <span>Code</span></b>
-      <small id="statusGroq">● Groq Siap</small>
-      <div id="infoLimitGroq" style="font-size:10px;line-height:1.4;color:#8A7D6D;font-weight:600;white-space:pre-wrap">Sisa limit: mengecek...</div>
-    </div>
+<div class="wrap">
+  <label> Bahasa </label>
+  <select id="bahasa">
+    <option value="javascript">JavaScript</option>
+    <option value="python">Python</option>
+    <option value="lua">Lua</option>
+    <option value="html">HTML</option>
+    <option value="css">CSS</option>
+    <option value="typescript">TypeScript</option>
+    <option value="sql">SQL</option>
+    <option value="json">JSON</option>
+  </select>
+
+  <label> Ambil File </label>
+  <button class="pilih" onclick="document.getElementById('fileInput').click()">Pilih File Dari HP</button>
+  <input type="file" id="fileInput" style="display:none" onchange="bacaFile(event)">
+
+  <button class="pilih" onclick="bukaKamera()">Scan QR Pakai Kamera</button>
+
+  <div id="kameraBox" style="display:none">
+    <div id="reader"></div>
+    <button class="tutup" onclick="tutupKamera()">Tutup Kamera</button>
+    <p class="kecil">Arahkan kamera ke QR project kamu. Kalau QR nya berisi kode / link, isinya langsung masuk ke kotak kode.</p>
   </div>
-  <div class="top-aksi">
-    <button id="btnTema" class="btn-icon">🌙</button>
-    <button id="btnMata" class="btn-icon">👁️</button>
-    <button id="btnInstall" class="btn-icon">⬇️</button>
-  </div>
-</header>
 
-<nav class="tabs">
-  <button data-layar="kode" class="tab aktif">⌨️ Kode</button>
-  <button data-layar="preview" class="tab">👀 Preview</button>
-  <button data-layar="diskusi" class="tab">💬 Diskusi <span id="badgeDiskusi" class="badge" style="display:none">1</span></button>
-  <button data-layar="hasil" class="tab">🧠 Hasil AI</button>
-</nav>
+  <div id="namaFile">Belum ada file dipilih</div>
 
-<main>
-  <section id="layarKode" class="layar aktif">
-    <div class="panel-proyek">
-      <div class="proyek-list" id="proyekList"></div>
-      <button id="btnProyekBaru" class="btn-tambah">+ Proyek</button>
-    </div>
+  <label> Kode </label>
+  <textarea id="kode" placeholder="Tempel kode di sini, atau pilih file, atau scan QR..."></textarea>
 
-    <div class="panel-file">
-      <div class="file-list" id="fileList"></div>
-      <button id="btnFileBaru" class="btn-tambah kecil">+ File</button>
-    </div>
+  <button class="cek" onclick="cekBug()">CEK BUG - 21 MESIN + GROQ</button>
+  <button class="fix" onclick="pakaiFix()" id="btnFix" style="display:none">PAKAI FIX</button>
 
-    <div class="editor-card">
-      <div class="editor-head">
-        <span id="namaFileAktif">index.html</span>
-        <span id="infoBaris">0 baris</span>
-        <span id="infoKetik">Siap</span>
-      </div>
+  <div id="status">Siap. Pilih file / scan QR / tempel kode, tekan CEK BUG.</div>
 
-      <div class="cari-bar" id="cariBar" style="display:none">
-        <span>🔍</span>
-        <input id="inputCari" type="text" placeholder="Cari di file ini... contoh: TablesDB / listLog / getElementById" autocomplete="off">
-        <span id="cariInfo">0 / 0</span>
-        <button id="btnCariAtas" type="button" title="Sebelumnya">▲</button>
-        <button id="btnCariBawah" type="button" title="Berikutnya">▼</button>
-        <button id="btnCariTutup" type="button">✕</button>
-      </div>
-
-      <div class="editor-satu" id="editorSatu">
-        <div class="editor-satu-isi" id="editorSatuIsi" contenteditable="true" spellcheck="false"></div>
-        <textarea id="codeBos" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="// Tulis kode di sini...
-// Semua cek bug & logika langsung ke Groq
-// Pencet tombol Cek AI di bawah" style="display:none"></textarea>
-        <div class="line-numbers" id="lineNumbers" style="display:none">1</div>
-      </div>
-
-      <div class="editor-status">
-        <span id="infoKolom">Baris 1, Kolom 1</span>
-        <span id="cariHasilBaris">—</span>
-      </div>
-      <div class="cari-bawah" id="cariBawah">
-        <button id="btnBukaCari" type="button">🔍 Cari di File Ini (Ctrl+F)</button>
-        <button id="btnLompatBaris" type="button">🔢 Lompat ke Baris</button>
-        <button id="btnCariSemuaFile" type="button" onclick="cariDiSemuaFile()">🔍 Cari di Semua File</button>
-        <button id="btnGantiSemua" type="button" onclick="gantiSemuaDiFile()">🔄 Ganti Kata</button>
-      </div>
-
-      <div id="kotakSaran"></div>
-      <div class="bar-simbol" id="barSimbol">
-        <button data-sisip="<">&#60;</button>
-        <button data-sisip=">">&#62;</button>
-        <button data-sisip="{ }">{ }</button>
-        <button data-sisip="( )">( )</button>
-        <button data-sisip="[ ]">[ ]</button>
-        <button data-sisip="&quot;&quot;">&quot;&quot;</button>
-        <button data-sisip="''">''</button>
-        <button data-sisip=";">;</button>
-        <button data-sisip="=>">=&gt;</button>
-        <button data-sisip="console.log()">log</button>
-        <button data-sisip="document.getElementById('')">getId</button>
-      </div>
-    </div>
-
-    <div class="aksi-utama">
-      <button id="btnJalankan" class="btn-besar hijau">▶ Jalankan</button>
-      <button id="btnCekAI" class="btn-besar ungu">🧠 Cek AI - Groq</button>
-      <button id="btnPerbaiki" class="btn-besar pink">✨ Perbaiki + Groq</button>
-    </div>
-
-    <div class="aksi-utama" style="margin-top:8px">
-      <button id="btnJetBrains" class="btn-besar ungu" style="grid-column:span 3">🧠 JetBrains Mode - Cek Total Pakai Groq</button>
-    </div>
-
-    <div class="aksi-kecil">
-      <button id="btnUndo">↩ Undo</button>
-      <button id="btnRedo">↪ Redo</button>
-      <button id="btnRapikan">🧹 Rapikan</button>
-      <button id="btnSalin">📋 Salin</button>
-      <button id="btnTemplate">📦 Template</button>
-      <button id="btnSimpanVersi">💾 Simpan Versi</button>
-      <button id="btnRiwayat">📜 Riwayat</button>
-      <button id="btnBackup">💿 Backup</button>
-      <button id="btnHapusSimpanan">🗑 Hapus Semua</button>
-    </div>
-
-    <div class="aksi-kecil" style="margin-top:6px">
-      <button id="btnGantiNama">✏️ Ganti Nama</button>
-      <button id="btnBuatTest">🧪 Buat Test</button>
-      <button id="btnBuatDokumen">📄 Buat Dokumen</button>
-      <button id="btnCekKeamanan">🔒 Cek Keamanan</button>
-    </div>
-
-    <details class="panel-pengaturan">
-      <summary>⚙️ Pengaturan + Model Groq</summary>
-      <div class="pengaturan-isi">
-        <label>URL Render Server</label>
-        <input id="renderUrl" value="https://code-5kb0.onrender.com" placeholder="https://xxx.onrender.com">
-        <label>Model Groq</label>
-        <div class="model-grid">
-          <button data-model="cepat" class="model-btn aktif">⚡ Cepat<br><small>GPT-OSS 120B</small></button>
-          <button data-model="bikin" class="model-btn">🛠 Bikin<br><small>Kimi K2</small></button>
-          <button data-model="pintar" class="model-btn">🧠 Pintar<br><small>Nemotron</small></button>
-          <button data-model="gambar" class="model-btn">🖼 Gambar<br><small>Llama Scout</small></button>
-        </div>
-        <p id="keteranganModel" class="ket-model">GPT-OSS 120B • Groq • Cepat - Untuk cek bug & logika</p>
-        <label>Terjemah ke</label>
-        <div class="row-terjemah">
-          <select id="pilihTerjemah">
-            <option value="python">Python</option>
-            <option value="php">PHP</option>
-            <option value="cpp">C++</option>
-            <option value="java">Java</option>
-            <option value="go">Go</option>
-            <option value="javascript">JavaScript</option>
-          </select>
-          <button id="btnTerjemah">Terjemahkan</button>
-        </div>
-        <div class="row-tes">
-          <button id="btnTesLokal">🧪 Tes App</button>
-          <button id="btnTesServer">☁️ Tes Server</button>
-        </div>
-      </div>
-    </details>
-  </section>
-
-  <section id="layarPreview" class="layar">
-    <div class="preview-card">
-      <div class="preview-head">
-        <b>👀 Preview</b>
-        <button id="btnJalankanRender">☁️ Jalankan di Render</button>
-      </div>
-      <iframe id="preview" sandbox="allow-scripts allow-modals"></iframe>
-      <div id="kotakErrorPreview" class="error-preview" style="display:none"></div>
-    </div>
-  </section>
-
-  <section id="layarDiskusi" class="layar">
-    <div class="diskusi-card">
-      <div id="diskusiBox" class="diskusi-box">
-        <div class="bubble">Halo! Saya M@vix. Tanya apa saja, semua jawaban dari Groq. Mau dibuatkan kode, dijelasin error, atau dicek logikanya?</div>
-      </div>
-      <div class="diskusi-mode">
-        <button data-mode="buat" class="mode-btn aktif">Buat Kode</button>
-        <button data-mode="jelaskan" class="mode-btn">Jelaskan</button>
-        <button data-mode="perbaiki" class="mode-btn">Perbaiki</button>
-        <button data-mode="pecah" class="mode-btn">Pecah File</button>
-        <button data-mode="cek" class="mode-btn">Cek Logika</button>
-        <button data-mode="jetbrains" class="mode-btn">🧠 JetBrains</button>
-      </div>
-      <div class="diskusi-input-row">
-        <textarea id="diskusiInput" placeholder="Tulis di sini... contoh: buatkan kalkulator..."></textarea>
-        <button id="btnKirimDiskusi">➤</button>
-      </div>
-      <div class="diskusi-bawah">
-        <button id="btnBaruDiskusi">🔄 Baru</button>
-        <button id="btnStopAI">⏹ Berhenti</button>
-        <label class="btn-gambar">🖼 Gambar <input type="file" id="inputGambar" accept="image/*" hidden></label>
-      </div>
-      <div id="gambarWrap" style="display:none">
-        <img id="gambarPreview">
-        <button id="btnHapusGambar">✕ Hapus Gambar</button>
-      </div>
-    </div>
-  </section>
-
-  <section id="layarHasil" class="layar">
-    <div class="hasil-card">
-      <div class="hasil-head">
-        <b>🧠 Hasil dari Groq</b>
-        <span id="waktuHasil"></span>
-      </div>
-      <div id="output" class="output">Belum ada hasil. Pencet 🧠 Cek AI untuk cek bug + cacat logika ke Groq.</div>
-      <div class="hasil-aksi">
-        <button id="btnJelaskanError">💡 Jelaskan Error Ini</button>
-        <button id="btnTanyaDiskusi">💬 Tanya di Diskusi</button>
-        <button id="btnSalinHasil">📋 Salin Hasil</button>
-      </div>
-      <div class="chat-cepat">
-        <input id="chatInput" placeholder="Tanya cepat ke Groq...">
-        <button id="btnChatAI">Kirim</button>
-      </div>
-    </div>
-  </section>
-</main>
-
-<div id="popupHapus" class="popup">
-  <div class="popup-card">
-    <b id="popupHapusJudul">Hapus?</b>
-    <p>Yakin hapus? Bisa dikembalikan dari tong sampah kalau file.</p>
-    <button id="popupBtnUbah">✏️ Ganti Nama</button>
-    <button id="popupBtnHapus" class="danger">🗑 Hapus</button>
-    <button id="popupBtnBatal">Batal</button>
+  <div id="hasilBox" style="display:none">
+    <h3>HASIL CEK</h3>
+    <pre id="hasil"></pre>
   </div>
 </div>
 
-<div id="loadingGroq" class="loading-groq" style="display:none">
-  <div class="loading-card">
-    <div class="spinner"></div>
-    <b id="loadingTeks">Groq sedang mikir...</b>
-    <small>Semua cek dialihkan ke Groq, mohon tunggu 2-5 detik</small>
-    <button id="btnBatalLoading">Batalkan</button>
-  </div>
-</div>
-
-<script src="app.js?v=6"></script>
 <script>
-(function(){
-  var isi=document.getElementById("editorSatuIsi");
-  var ta=document.getElementById("codeBos");
-  if(!isi||!ta) return;
-  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
-  window.renderEditorSatu=function(){
-    var lines=ta.value.split("\n");
-    var html="";
-    lines.forEach(function(t,i){
-      var tampil=t===""?"&nbsp;":esc(t);
-      html+='<div class="baris-kode"><span class="no">'+(i+1)+'</span><span class="kode">'+tampil+'</span></div>';
-    });
-    isi.innerHTML=html;
-  };
-  isi.addEventListener("input",function(){
-    var teks="";
-    isi.querySelectorAll(".baris-kode .kode").forEach(function(el,i){
-      if(i>0) teks+="\n";
-      teks+=el.innerText;
-    });
-    ta.value=teks;
-    ta.dispatchEvent(new Event("input"));
+let fixTerakhir = '';
+let namaFileAktif = 'tanpa-nama';
+let html5Qr = null;
+
+function bacaFile(e){
+  let f = e.target.files[0];
+  if(!f) return;
+  namaFileAktif = f.name;
+  document.getElementById('namaFile').textContent = f.name;
+  let n = f.name.toLowerCase();
+  let sel = document.getElementById('bahasa');
+  if(n.endsWith('.py')) sel.value='python';
+  else if(n.endsWith('.lua')) sel.value='lua';
+  else if(n.endsWith('.html')) sel.value='html';
+  else if(n.endsWith('.css')) sel.value='css';
+  else if(n.endsWith('.ts')) sel.value='typescript';
+  else if(n.endsWith('.sql')) sel.value='sql';
+  else if(n.endsWith('.json')) sel.value='json';
+  else if(n.endsWith('.js')) sel.value='javascript';
+  let r = new FileReader();
+  r.onload = function(){ document.getElementById('kode').value = r.result; };
+  r.readAsText(f);
+}
+
+// KAMERA SCAN QR - ngambil file dari QR
+function bukaKamera(){
+  document.getElementById('kameraBox').style.display='block';
+  document.getElementById('status').textContent='Kamera nyala, arahkan ke QR...';
+  html5Qr = new Html5Qrcode("reader");
+  html5Qr.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 },
+    (teksQR)=>{
+      // Kalau QR berisi kode langsung, masukin ke textarea
+      // Kalau QR berisi link kvdb / kode 6 digit, kasih tau user
+      document.getElementById('kode').value = teksQR;
+      document.getElementById('namaFile').textContent = 'Dari QR Kamera';
+      namaFileAktif = 'dari-qr';
+      document.getElementById('status').textContent = 'QR kebaca. Tinggal tekan CEK BUG.';
+      tutupKamera();
+    },
+    ()=>{}
+  ).catch(e=>{
+    document.getElementById('status').textContent = 'Kamera gagal: ' + e.message + ' - Cek izin kamera di Chrome.';
   });
-  var _o=ta.value;
-  setInterval(function(){
-    if(ta.value!==_o){_o=ta.value;window.renderEditorSatu();}
-  },300);
-  window.renderEditorSatu();
-})();
+}
+function tutupKamera(){
+  document.getElementById('kameraBox').style.display='none';
+  if(html5Qr){ html5Qr.stop().then(()=>html5Qr.clear()).catch(()=>{}); html5Qr=null; }
+}
+
+function petaLapis1(kode){
+  let baris = kode.split('\n').length;
+  return 'Baris:'+baris+' | File:'+namaFileAktif;
+}
+
+async function cekBug(){
+  let kode = document.getElementById('kode').value;
+  let bahasa = document.getElementById('bahasa').value;
+  if(!kode.trim()){ alert('Kode masih kosong!'); return; }
+  document.getElementById('status').textContent = 'Mengecek... Lapis 1 HP, Lapis 2 21 Mesin, Lapis 3 Groq...';
+  document.getElementById('hasilBox').style.display='block';
+  document.getElementById('hasil').textContent = 'Mengecek 21 mesin...';
+  document.getElementById('btnFix').style.display='none';
+  try{
+    let res = await fetch('/cek-bug',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kode,bahasa,namaFile:namaFileAktif,petaLapis1:petaLapis1(kode)})});
+    let data = await res.json();
+    document.getElementById('hasil').textContent = data.hasil || 'Tidak ada hasil';
+    document.getElementById('status').textContent = 'Selesai - 21 Mesin + Groq';
+    fixTerakhir = data.fix || kode;
+    if(data.fix && data.fix !== kode) document.getElementById('btnFix').style.display='block';
+  }catch(e){
+    document.getElementById('hasil').textContent = 'Gagal ke server: ' + e.message;
+  }
+}
+function pakaiFix(){
+  if(!fixTerakhir) return;
+  if(!confirm('Timpa kode dengan FIX AMAN?')) return;
+  document.getElementById('kode').value = fixTerakhir;
+  document.getElementById('status').textContent = 'FIX dipakai!';
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+}
 </script>
 </body>
 </html>
