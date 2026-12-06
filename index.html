@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>M@vix Code - V2</title>
+<title>M@vix Code - V2 + JetBrains Mode</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -78,6 +78,11 @@
       <button id="btnPerbaiki" class="btn-besar pink">✨ Perbaiki + Groq</button>
     </div>
 
+    <!-- JETBRAINS MODE PAKAI GROQ -->
+    <div class="aksi-utama" style="margin-top:8px">
+      <button id="btnJetBrains" class="btn-besar ungu" style="grid-column:span 3">🧠 JetBrains Mode - Cek Total Pakai Groq</button>
+    </div>
+
     <div class="aksi-kecil">
       <button id="btnUndo">↩ Undo</button>
       <button id="btnRedo">↪ Redo</button>
@@ -88,6 +93,13 @@
       <button id="btnRiwayat">📜 Riwayat</button>
       <button id="btnBackup">💿 Backup</button>
       <button id="btnHapusSimpanan">🗑 Hapus Semua</button>
+    </div>
+
+    <div class="aksi-kecil" style="margin-top:6px">
+      <button id="btnGantiNama">✏️ Ganti Nama</button>
+      <button id="btnBuatTest">🧪 Buat Test</button>
+      <button id="btnBuatDokumen">📄 Buat Dokumen</button>
+      <button id="btnCekKeamanan">🔒 Cek Keamanan</button>
     </div>
 
     <details class="panel-pengaturan">
@@ -147,6 +159,7 @@
         <button data-mode="perbaiki" class="mode-btn">Perbaiki</button>
         <button data-mode="pecah" class="mode-btn">Pecah File</button>
         <button data-mode="cek" class="mode-btn">Cek Logika</button>
+        <button data-mode="jetbrains" class="mode-btn">🧠 JetBrains</button>
       </div>
       <div class="diskusi-input-row">
         <textarea id="diskusiInput" placeholder="Tulis di sini... contoh: buatkan kalkulator..."></textarea>
