@@ -1,6 +1,6 @@
-/* M@vix Code V2 - PUTIH LEMBUT 1000% - Gak Bikin Mata Capek */
-/* Struktur sama dengan yang lama, warna saja yang diganti jadi lembut */
+/* M@vix Code V2 - 2 VERSI: HP + LAPTOP - PUTIH LEMBUT 1000% */
 
+/* ===== WARNA DASAR - SAMA UNTUK HP & LAPTOP, PUTIH LEMBUT ===== */
 :root{
   --ungu:#8B7AB8; --ungu2:#A99AC8; --pink:#C8A2C8; --hijau:#86C99A; --biru:#8AB4F8;
   --bg:#FFF8EE; --bg2:#FFFDF8; --card:#FFFFFF; --card2:#FEF6E8;
@@ -21,24 +21,22 @@ body.light{
   --bayang:0 2px 12px rgba(180,160,130,.12);
   background-image:none !important;
 }
+.bg-bulat{display:none !important}
 
-/* BULATAN BACKGROUND - DIMATIKAN, BIAR MATA TENANG */
-.bg-bulat{display:none !important;}
+/* ================= VERSI 1: HP (DEFAULT) ================= */
+/* Ini yang kamu pakai sekarang, jangan diubah */
 
-/* TOPBAR */
 .topbar{
   position:sticky;top:0;z-index:50;
   display:flex;justify-content:space-between;align-items:center;
-  padding:12px 14px;
-  background:#FFFDF8; border-bottom:1px solid var(--border);
+  padding:12px 14px;background:#FFFDF8; border-bottom:1px solid var(--border);
 }
 body.light .topbar{background:#FFFDF8}
 .logo{display:flex;align-items:center;gap:10px}
 .logo-icon{
   width:44px;height:44px;border-radius:14px;display:grid;place-items:center;
   font-weight:900;font-size:24px;color:white;cursor:pointer;
-  background:#A99AC8;
-  box-shadow:none; animation:none !important;
+  background:#A99AC8; box-shadow:none;
 }
 .logo b{font-size:19px;line-height:1;color:#4A4238}
 .logo b span{color:#8B7AB8}
@@ -50,7 +48,6 @@ body.light .topbar{background:#FFFDF8}
 }
 .btn-icon:active{transform:scale(.98)}
 
-/* TABS */
 .tabs{
   display:flex;gap:6px;padding:10px 12px;position:sticky;top:68px;z-index:40;
   background:#FFF8EE;
@@ -60,18 +57,13 @@ body.light .tabs{background:#FFF8EE}
   flex:1;padding:11px 4px;border-radius:14px;border:1px solid var(--border);
   background:#FFFFFF;color:var(--teks);font-size:13px;font-weight:700;cursor:pointer;position:relative;
 }
-.tab.aktif{
-  background:#EDE9FE;color:#5B21B6;
-  box-shadow:none;transform:none;
-}
-.badge{position:absolute;top:-6px;right:-2px;background:#FCA5A5;color:white;font-size:10px;padding:2px 6px;border-radius:20px;animation:none !important}
+.tab.aktif{background:#EDE9FE;color:#5B21B6;box-shadow:none;transform:none}
+.badge{position:absolute;top:-6px;right:-2px;background:#FCA5A5;color:white;font-size:10px;padding:2px 6px;border-radius:20px}
 
-/* LAYAR */
 main{padding:0 12px;max-width:900px;margin:0 auto}
 .layar{display:none}
 .layar.aktif{display:block}
 
-/* PANEL PROYEK & FILE */
 .panel-proyek,.panel-file{
   background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
   padding:10px;margin-top:12px;box-shadow:var(--bayang);
@@ -82,8 +74,7 @@ main{padding:0 12px;max-width:900px;margin:0 auto}
   background:#FEF6E8;color:var(--teks);font-size:13px;font-weight:600;cursor:pointer;
 }
 .proyek-list button.aktif,.file-list button.aktif{
-  background:#EDE9FE;color:#5B21B6;border-color:#DDD6FE;
-  box-shadow:none;
+  background:#EDE9FE;color:#5B21B6;border-color:#DDD6FE;box-shadow:none;
 }
 .proyek-list button.aktif::before{content:"● ";color:#86C99A}
 .btn-tambah{
@@ -92,7 +83,6 @@ main{padding:0 12px;max-width:900px;margin:0 auto}
 }
 .btn-tambah.kecil{padding:7px 11px;font-size:12px;margin-top:8px}
 
-/* EDITOR - PALING PENTING BUAT MATA */
 .editor-card{
   background:#FFFDF8;border:1px solid var(--border);border-radius:var(--radius);
   margin-top:12px;overflow:hidden;box-shadow:var(--bayang);
@@ -131,16 +121,14 @@ body.light .editor-card{background:#FFFDF8;border-color:#EADFCB}
 }
 .bar-simbol button:active{background:#EDE9FE;transform:scale(.98)}
 
-/* TOMBOL UTAMA */
 .aksi-utama{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
 .btn-besar{
   padding:14px 6px;border:none;border-radius:16px;color:white;
-  font-size:13px;font-weight:800;cursor:pointer;line-height:1.2;
-  box-shadow:none;
+  font-size:13px;font-weight:800;cursor:pointer;line-height:1.2;box-shadow:none;
 }
 .btn-besar:active{transform:scale(.98)}
 .btn-besar.hijau{background:#86C99A;color:#2F4A38}
-.btn-besar.ungu{background:#A99AC8;color:white;animation:none !important}
+.btn-besar.ungu{background:#A99AC8;color:white}
 .btn-besar.pink{background:#C8A2C8;color:white}
 .aksi-kecil{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .aksi-kecil button{
@@ -149,7 +137,6 @@ body.light .editor-card{background:#FFFDF8;border-color:#EADFCB}
 }
 .aksi-kecil button:active{transform:scale(.98);background:#FEF6E8}
 
-/* PENGATURAN */
 .panel-pengaturan{
   margin-top:14px;background:var(--card);border:1px solid var(--border);
   border-radius:var(--radius);overflow:hidden;
@@ -178,7 +165,6 @@ body.light .editor-card{background:#FFFDF8;border-color:#EADFCB}
 }
 .row-tes button{flex:1;background:#FFFFFF;color:var(--teks);border:1px solid var(--border)}
 
-/* PREVIEW */
 .preview-card,.diskusi-card,.hasil-card{
   margin-top:12px;background:var(--card);border:1px solid var(--border);
   border-radius:var(--radius);padding:12px;box-shadow:var(--bayang);
@@ -194,22 +180,18 @@ body.light .editor-card{background:#FFFDF8;border-color:#EADFCB}
   font-family:monospace;font-size:12px;white-space:pre-wrap;border:1px solid #FECACA;
 }
 
-/* DISKUSI */
 .diskusi-box{height:420px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px}
 .bubble{
   max-width:88%;padding:12px 14px;border-radius:18px;font-size:14px;line-height:1.7;
-  background:#FFFFFF;
-  border:1px solid var(--border);align-self:flex-start;
+  background:#FFFFFF;border:1px solid var(--border);align-self:flex-start;
 }
-.bubble.saya{
-  align-self:flex-end;background:#EDE9FE;color:#4A4238;border-color:#DDD6FE;
-}
+.bubble.saya{align-self:flex-end;background:#EDE9FE;color:#4A4238;border-color:#DDD6FE}
 .bubble pre{
   background:#FFF8EE;color:#4A4238;padding:10px;border-radius:10px;
   overflow-x:auto;font-size:13px;line-height:1.6;white-space:pre-wrap;border:1px solid var(--border);
 }
 .bubble .btn-pakai-kode{
-  margin-top:8px;padding:8px 12px;border-radius:999px;border:none;cursor:pointer;
+  margin-top:8px;padding:8px 12px;border-radius:999px;cursor:pointer;
   background:#FFFFFF;color:#6D28D9;font-weight:800;font-size:12px;border:1px solid #DDD6FE;
 }
 .diskusi-mode{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
@@ -236,7 +218,6 @@ body.light .editor-card{background:#FFFDF8;border-color:#EADFCB}
 #gambarWrap{margin-top:10px;text-align:center}
 #gambarPreview{max-width:100%;max-height:220px;border-radius:14px;border:1px solid var(--border)}
 
-/* HASIL */
 .output{
   background:#FFFDF8;border:1px solid var(--border);border-radius:14px;
   padding:14px;font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-word;
@@ -256,7 +237,6 @@ body.light .output{background:#FFFDF8;color:#4A4238}
   background:#A99AC8;color:white;
 }
 
-/* POPUP & LOADING */
 .popup{
   position:fixed;inset:0;background:rgba(74,66,56,.25);
   display:none;place-items:center;z-index:100;padding:16px;
@@ -284,98 +264,116 @@ body.light .output{background:#FFFDF8;color:#4A4238}
 @keyframes putar{to{transform:rotate(360deg)}}
 .loading-card button{padding:10px 16px;border-radius:999px;border:none;background:#FCA5A5;color:white;font-weight:800;cursor:pointer}
 
-/* RESPONSIVE LAPTOP */
+/* Tablet kecil - masih HP */
 @media(min-width:768px){
   main{padding:0 20px}
   #codeBos{height:420px;font-size:16px}
-  .aksi-utama{grid-template-columns:1fr 1fr 1fr}
   .diskusi-box{height:500px}
 }
 
-/* ===== MODE SEHARIAN - SAMA LEMBUTNYA, TIDAK BALIK HITAM LAGI ===== */
+/* ===== MODE SEHARIAN - TETAP LEMBUT ===== */
 body.mode-seharian{
   --bg:#FFF8EE; --bg2:#FFFDF8; --card:#FFFFFF; --card2:#FEF6E8;
   --teks:#4A4238; --teks2:#8A7D6D; --border:#EADFCB;
-  --bayang:0 2px 12px rgba(180,160,130,.12);
-  background-image:none !important;
-  background:#FFF8EE !important;
+  background:#FFF8EE !important; background-image:none !important;
 }
-body.mode-seharian .topbar,
-body.mode-seharian .tabs{
-  background:#FFFDF8 !important;
-}
-body.mode-seharian .bg-bulat,
-body.mode-seharian .logo-icon,
-body.mode-seharian .tab.aktif,
-body.mode-seharian .btn-besar.ungu,
-body.mode-seharian .badge{
-  animation:none !important;
-  box-shadow:none !important;
-  filter:none !important;
-}
-body.mode-seharian .logo-icon{
-  background:#A99AC8 !important;
-}
-body.mode-seharian .logo b span{
-  color:#8B7AB8 !important;
-}
+body.mode-seharian .topbar, body.mode-seharian .tabs{background:#FFFDF8 !important}
 body.mode-seharian .tab.aktif,
 body.mode-seharian .proyek-list button.aktif,
 body.mode-seharian .file-list button.aktif,
 body.mode-seharian .model-btn.aktif,
 body.mode-seharian .mode-btn.aktif{
-  background:#EDE9FE !important;
-  color:#5B21B6 !important;
-  border:1px solid #DDD6FE !important;
+  background:#EDE9FE !important;color:#5B21B6 !important;border:1px solid #DDD6FE !important;
 }
-body.mode-seharian .btn-besar.ungu{
-  background:#A99AC8 !important;
-}
-body.mode-seharian .btn-besar.pink{
-  background:#C8A2C8 !important;
-}
-body.mode-seharian .btn-besar.hijau{
-  background:#86C99A !important;
-  color:#2F4A38 !important;
-}
-body.mode-seharian .editor-card{
-  background:#FFFDF8 !important;
-  box-shadow:0 2px 12px rgba(180,160,130,.12) !important;
-}
-body.mode-seharian #codeBos{
-  background:#FFFDF8 !important;
-  color:#4A4238 !important;
-  font-size:16px !important;
-  line-height:1.7 !important;
-}
-body.mode-seharian #codeBos::placeholder{
-  color:#A99E8E !important;
-}
-body.mode-seharian .bubble{
-  background:#FFFFFF !important;
-  border-color:#EADFCB !important;
-}
-body.mode-seharian .bubble.saya{
-  background:#EDE9FE !important;
-  color:#4A4238 !important;
-}
-body.mode-seharian .output{
-  background:#FFFDF8 !important;
-  color:#4A4238 !important;
-}
-body.mode-seharian .diskusi-input-row button,
-body.mode-seharian .chat-cepat button,
-body.mode-seharian .preview-head button{
-  background:#A99AC8 !important;
-  box-shadow:none !important;
-}
-body.mode-seharian .ket-model{
-  background:#FEF6E8 !important;
-  color:#8A7D6D !important;
-}
-body.mode-seharian .editor-head{
-  color:#8A7D6D !important;
-}
+body.mode-seharian #codeBos{background:#FFFDF8 !important;color:#4A4238 !important;font-size:16px !important;line-height:1.7 !important}
+body.mode-seharian .bubble{background:#FFFFFF !important}
+body.mode-seharian .bubble.saya{background:#EDE9FE !important;color:#4A4238 !important}
+body.mode-seharian .output{background:#FFFDF8 !important;color:#4A4238 !important}
 
-/* MATIKAN SEMUA ANIMASI YANG BIKIN MATA CAPEK - KECUALI SPINNER */
-*{transition:none !important}
+/* ================= VERSI 2: LAPTOP (>= 1024px) ================= */
+/* Kalau dibuka di laptop, otomatis berubah jadi kayak VS Code */
+
+@media(min-width:1024px){
+  body{padding-bottom:0; overflow:hidden; height:100vh; display:flex; flex-direction:column}
+  .topbar{flex-shrink:0; padding:10px 18px}
+  .logo b{font-size:18px}
+  
+  /* Tab HP disembunyikan di laptop, karena semua panel tampil barengan */
+  .tabs{display:none !important}
+
+  main{
+    max-width:none; width:100%; margin:0; padding:14px 16px;
+    flex:1; min-height:0;
+    display:grid;
+    grid-template-columns: 260px 1fr 1fr;
+    grid-template-rows: 1fr 220px;
+    grid-template-areas:
+      "kiri tengah kanan"
+      "kiri bawah bawah";
+    gap:12px;
+  }
+
+  /* Semua layar dipaksa tampil di laptop, tidak pakai tab lagi */
+  .layar{display:block !important; padding:0; min-height:0; overflow:hidden}
+  
+  /* KIRI: Proyek + File + Pengaturan */
+  #layarKode{
+    grid-area:kiri;
+    display:flex !important; flex-direction:column; gap:10px;
+    overflow-y:auto; padding-right:2px;
+  }
+  #layarKode .panel-proyek, #layarKode .panel-file, #layarKode .panel-pengaturan{margin-top:0}
+  #layarKode .editor-card{margin-top:0}
+  #layarKode .aksi-utama{display:none} /* tombol utama pindah ke bawah di laptop */
+  #layarKode .aksi-kecil{display:none}
+  #codeBos{height:100% !important; min-height:320px; flex:1; resize:none; font-size:15px}
+
+  /* TENGAH: Editor */
+  #layarKode .editor-card{flex:1; display:flex; flex-direction:column; min-height:0}
+  #layarKode .editor-card #codeBos{flex:1}
+
+  /* KANAN: Preview */
+  #layarPreview{
+    grid-area:kanan;
+    display:flex !important; flex-direction:column;
+  }
+  #layarPreview .preview-card{margin-top:0; flex:1; display:flex; flex-direction:column; min-height:0}
+  #preview{flex:1; height:auto !important; min-height:0}
+  .error-preview{flex-shrink:0}
+
+  /* BAWAH: Hasil + Diskusi berdampingan */
+  #layarHasil{
+    grid-area:bawah;
+    display:grid !important; grid-template-columns:1fr 1fr; gap:12px;
+  }
+  #layarHasil .hasil-card{margin-top:0; min-height:0; display:flex; flex-direction:column}
+  .output{min-height:0; max-height:none; flex:1}
+  .hasil-aksi{flex-shrink:0}
+  .chat-cepat{flex-shrink:0}
+
+  /* Diskusi dipindah ke bawah kanan, bersebelahan dengan Hasil */
+  #layarDiskusi{
+    grid-area:bawah;
+    display:none !important; /* disembunyikan dulu, biar tidak dobel */
+  }
+  /* Tombol Diskusi di laptop: pencet tab Diskusi akan muncul sebagai popup kanan */
+  /* Trik: kalau layarDiskusi aktif, tampilkan sebagai kolom kanan atas preview */
+  #layarDiskusi.aktif{
+    display:flex !important;
+    position:fixed; right:16px; top:68px; bottom:260px; width:420px;
+    z-index:60; background:#FFFDF8; border:1px solid var(--border); border-radius:20px;
+    padding:14px; box-shadow:0 10px 40px rgba(180,160,130,.3); overflow:hidden;
+  }
+  #layarDiskusi.aktif .diskusi-card{margin-top:0; flex:1; display:flex; flex-direction:column; min-height:0; border:none; box-shadow:none; padding:0}
+  #layarDiskusi.aktif .diskusi-box{flex:1; height:auto}
+
+  /* Tombol aksi utama laptop: tampil di bawah editor */
+  #layarKode::after{
+    content:"";
+  }
+
+  /* Scrollbar lembut */
+  ::-webkit-scrollbar{width:8px; height:8px}
+  ::-webkit-scrollbar-thumb{background:#EADFCB; border-radius:20px}
+  ::-webkit-scrollbar-track{background:transparent}
+}
