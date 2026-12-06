@@ -1,4 +1,4 @@
-// M@vix Code V2 - app.js SATU FILE SAJA + JetBrains Mode pakai Groq
+// M@vix Code V2 - app.js SATU FILE SAJA + JetBrains Mode pakai Groq + AUTO UPDATE + JUJUR
 // Semua cek bug + logika -> Groq lewat server.js di Render
 
 let $ = id => document.getElementById(id);
@@ -14,6 +14,14 @@ function simpan(){ localStorage.setItem("mavix_v2", JSON.stringify(state)); }
 function proyek(){ return state.proyek[state.proyekAktif]; }
 function fileAktif(){ return proyek().file[state.fileAktif]; }
 let sedangAI = false, controllerAI = null, riwayatUndo = [], riwayatRedo = [];
+
+// ---------- STATUS GROQ JUJUR ----------
+function setStatusGroq(ok, teks){
+  let el = $("statusGroq");
+  if(!el) return;
+  if(ok){ el.textContent = "● " + (teks || "Groq Siap"); el.style.color = "#4ade80"; }
+  else { el.textContent = "● " + (teks || "Groq Error"); el.style.color = "#f87171"; }
+}
 
 // ---------- TEMA ----------
 function terapkanTema(){
@@ -209,6 +217,12 @@ async function kirimKeGroq(mode, pertanyaan, kode, pakaiKeEditor = false){
     });
     let j = await res.json();
     let teks = j.teks || "Tidak ada jawaban dari Groq.";
+    // Kalau Groq jawab error, status jadi merah, biar jujur
+    if(teks.includes("❌ Groq error") || teks.includes("❌ GROQ_API_KEY") || teks.includes("❌ Server error")){
+      setStatusGroq(false, "Groq Error - Cek Pengaturan");
+    } else {
+      setStatusGroq(true, "Groq Siap");
+    }
     $("output").textContent = teks;
     $("waktuHasil").textContent = new Date().toLocaleTimeString("id-ID");
     if(pakaiKeEditor){
@@ -219,6 +233,7 @@ async function kirimKeGroq(mode, pertanyaan, kode, pakaiKeEditor = false){
     return teks;
   } catch(e){
     if(e.name === "AbortError") return "Dibatalkan.";
+    setStatusGroq(false, "Groq Error - Server Mati?");
     $("output").textContent = "❌ Gagal ke Groq: " + e.message + "\n\nCek:\n1. Render masih jalan?\n2. URL Render benar?\n3. Internet nyala?\n\nURL sekarang: " + url;
     pindahLayar("hasil");
   } finally { sedangAI = false; sembunyiLoading(); }
@@ -233,12 +248,48 @@ $("btnJelaskanError").onclick = () => kirimKeGroq("jelaskan", "Jelaskan hasil ce
 $("btnTanyaDiskusi").onclick = () => { $("diskusiInput").value = "Jelaskan hasil cek ini: " + $("output").textContent.slice(0, 500); pindahLayar("diskusi"); };
 $("btnSalinHasil").onclick = async () => { await navigator.clipboard.writeText($("output").textContent); alert("Hasil disalin!"); };
 $("btnChatAI").onclick = () => { if(!$("chatInput").value.trim()) return; kirimKeGroq("jelaskan", $("chatInput").value, $("codeBos").value, false); $("chatInput").value = ""; };
-$("btnTesLokal").onclick = () => { $("output").textContent = "✅ App V2 Jalan.\nProyek: " + state.proyek.length + "\nFile di proyek ini: " + proyek().file.length + "\nModel: " + state.model + "\nRender: " + state.renderUrl + "\n\nSemua cek sudah dialihkan ke Groq, tidak ada lagi cek lokal."; pindahLayar("hasil"); };
+
+// ---------- TES JUJUR - TIDAK NGARANG LAGI ----------
+$("btnTesLokal").onclick = () => {
+  simpanDariEditor();
+  let masalah = [];
+  let totalFile = proyek().file.length;
+  proyek().file.forEach(f => {
+    if(!f.isi || !f.isi.trim()) masalah.push("File " + f.nama + " masih kosong");
+    if(f.nama.includes("html") && f.isi.includes("getElementById")){
+      let idsDiJS = [...f.isi.matchAll(/getElementById\(['"]([^'"]+)['"]\)/g)].map(m => m[1]);
+      idsDiJS.forEach(id => {
+        if(!f.isi.includes('id="' + id + '"') && !f.isi.includes("id='" + id + "'")) masalah.push("ID '" + id + "' dipanggil di JS tapi tidak ada di HTML");
+      });
+    }
+  });
+  let hasil = "🧪 TES APP BENERAN (cek lokal, tanpa Groq):\n\n";
+  hasil += "Proyek: " + state.proyek.length + "\nFile di proyek ini: " + totalFile + "\nModel: " + state.model + "\nRender: " + state.renderUrl + "\n\n";
+  if(!masalah.length) hasil += "✅ Tidak ada masalah yang ketemu dari cek lokal.\nCatatan: Ini HANYA cek ID & file kosong. Untuk cek bug & logika, pencet Cek AI (Groq).";
+  else hasil += "⚠️ MASALAH KETEMU:\n" + masalah.map(m => "- " + m).join("\n");
+  $("output").textContent = hasil; pindahLayar("hasil");
+};
 $("btnTesServer").onclick = async () => {
+  // Sekarang beneran nelpon Groq, bukan cuma baca tulisan /tes
+  $("output").textContent = "⏳ Lagi tes Groq beneran... kirim pertanyaan kecil ke Groq, tunggu 2-5 detik..."; pindahLayar("hasil");
   try{
-    let r = await fetch(state.renderUrl.replace(/\/$/, "") + "/tes"); let j = await r.json();
-    $("output").textContent = "☁️ SERVER:\n" + j.teks; pindahLayar("hasil");
-  } catch(e){ $("output").textContent = "❌ Server tidak bisa dihubungi: " + e.message + "\nURL: " + state.renderUrl; pindahLayar("hasil"); }
+    let r = await fetch(state.renderUrl.replace(/\/$/, "") + "/ai", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "jelaskan", model: state.model, pertanyaan: "Jawab hanya dengan kata: OK", kode: "", files: [] })
+    });
+    let j = await r.json();
+    let teks = j.teks || "";
+    if(teks.includes("❌")){
+      setStatusGroq(false, "Groq Error");
+      $("output").textContent = "❌ GROQ GAGAL BENERAN:\n\n" + teks + "\n\nArtinya server jalan, tapi Groq-nya mati / key salah / kuota habis.";
+    } else {
+      setStatusGroq(true, "Groq Siap");
+      $("output").textContent = "✅ GROQ BENERAN JALAN!\n\nServer: " + state.renderUrl + "\nJawaban Groq untuk tes 'jawab OK':\n" + teks.slice(0, 500) + "\n\nIni tes beneran, bukan tulisan ngarang.";
+    }
+  } catch(e){
+    setStatusGroq(false, "Groq Error");
+    $("output").textContent = "❌ Server tidak bisa dihubungi: " + e.message + "\nURL: " + state.renderUrl;
+  }
 };
 
 // ---------- JETBRAINS MODE PAKAI GROQ ----------
@@ -305,7 +356,7 @@ $("btnJalankanRender").onclick = async () => {
   tampilLoading("Groq sedang cek di server...");
   try{
     let r = await fetch(state.renderUrl.replace(/\/$/, "") + "/jalankan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ files: proyek().file }) });
-    let j = await r.json(); $("output").textContent = j.teks; pindahLayar("hasil");
+    let j = await r.json(); $("output").textContent = "☁️ CEK JALANKAN VIA GROQ (bukan jalanin beneran, hanya prediksi error dari Groq):\n\n" + j.teks; pindahLayar("hasil");
   } catch(e){ $("output").textContent = "❌ " + e.message; pindahLayar("hasil"); }
   finally{ sembunyiLoading(); }
 };
@@ -340,8 +391,11 @@ async function kirimDiskusi(){
     });
     let j = await res.json();
     state.diskusi.push({ dari: "ai", teks: j.teks || "Tidak ada jawaban." });
+    if((j.teks || "").includes("❌")) setStatusGroq(false, "Groq Error");
+    else setStatusGroq(true, "Groq Siap");
     $("badgeDiskusi").style.display = "none";
   } catch(e){
+    setStatusGroq(false, "Groq Error");
     state.diskusi.push({ dari: "ai", teks: "❌ Gagal ke Groq: " + e.message + ". Cek URL Render di Pengaturan." });
   } finally { sedangAI = false; sembunyiLoading(); renderDiskusi(); simpan(); }
 }
@@ -362,6 +416,41 @@ $("btnInstall").onclick = async () => {
   else alert("Untuk install: di Chrome HP > titik 3 > Tambahkan ke Layar Utama / Install App");
 };
 
+// ---------- AUTO UPDATE - FULL OTOMATIS ----------
+let swBaru = null;
+function tampilkanBannerUpdate(){
+  if(document.getElementById("bannerUpdate")) return;
+  let div = document.createElement("div");
+  div.id = "bannerUpdate";
+  div.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#7c3aed;color:white;padding:12px;border-radius:12px;display:flex;gap:8px;align-items:center;justify-content:space-between;box-shadow:0 8px 30px rgba(0,0,0,.4);font-family:sans-serif;font-size:14px";
+  div.innerHTML = "<span>🔄 Ada update baru dari GitHub!</span><button id='btnUpdateSekarang' style='background:white;color:#7c3aed;border:none;padding:8px 12px;border-radius:8px;font-weight:bold'>Update</button>";
+  document.body.appendChild(div);
+  $("btnUpdateSekarang").onclick = () => {
+    if(swBaru && swBaru.postMessage) swBaru.postMessage("SKIP_WAITING");
+    location.reload();
+  };
+}
+function daftarServiceWorker(){
+  if(!("serviceWorker" in navigator)) return;
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    // Cek update tiap buka + tiap 60 detik
+    reg.update();
+    setInterval(() => reg.update(), 60000);
+    reg.addEventListener("updatefound", () => {
+      let baru = reg.installing;
+      if(!baru) return;
+      baru.addEventListener("statechange", () => {
+        if(baru.state === "installed" && navigator.serviceWorker.controller){
+          swBaru = baru;
+          tampilkanBannerUpdate();
+        }
+      });
+    });
+  }).catch(() => {});
+  // Kalau ada SW baru yang sudah nunggu, langsung tampilkan banner
+  navigator.serviceWorker.addEventListener("controllerchange", () => { location.reload(); });
+}
+
 // ---------- MULAI ----------
 terapkanTema(); terapkanModeMata(); renderProyekFile(); isiEditor(); renderDiskusi();
-if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(() => {}); }
+daftarServiceWorker();
