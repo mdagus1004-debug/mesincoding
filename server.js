@@ -1,4 +1,4 @@
-// M@vix Code V2 - server.js FINAL: Anti 413 Groq + Anti Dobel Payload + Tampil Sisa Limit Groq
+// M@vix Code V2 - server.js FINAL: Anti 413 + Anti Dobel + Sisa Limit + Anti Ngarang Nomor Baris
 // Env di Render: GROQ_API_KEY, PORT
 const express = require("express");
 const cors = require("cors");
@@ -16,8 +16,28 @@ function modelDariJenis(jenis){
   return "openai/gpt-oss-120b";
 }
 
+// Bersihkan 0001| dari kode hasil Groq biar bisa langsung dipakai di editor
+function bersihkanNomorBaris(teks){
+  if(!teks) return teks;
+  return teks.split("\n").map(b => {
+    // Hanya bersihkan kalau di dalam blok kode ada prefix 0001|
+    // Jangan ubah baris penjelasan yang kebetulan ada angka
+    if(/^\s*\d{4}\|\s?/.test(b)) return b.replace(/^\s*\d{4}\|\s?/, "");
+    return b;
+  }).join("\n");
+}
+function perluBersihkan(mode){
+  return ["perbaiki","terjemah","ganti-nama","buat-test","pecah"].includes(mode);
+}
+
 function promptSistem(mode){
-  if(mode === "cek-ai") return `Kamu M@vix, senior programmer yang jujur dan teliti. Tugas kamu cek kode ini sampai ke akar.
+  if(mode === "cek-ai") return `Kamu M@vix, senior programmer yang jujur dan teliti.
+ATURAN WAJIB, JANGAN DILANGGAR:
+1. Kode sudah diberi nomor baris format 0001| kode. WAJIB pakai nomor itu persis.
+2. DILARANG menebak / mengarang nomor baris. Kalau tidak yakin nomornya, JANGAN tulis nomor, tulis saja nama fungsi / nama file-nya.
+3. Setiap bug WAJIB kutip 1 baris kode aslinya persis, contoh: 0002| document.getElementById('judul')
+4. Kalau tidak ada bug di satu kategori, tulis "Tidak ketemu", JANGAN dibuat-buat.
+5. Jangan bilang "kode sudah bagus" kalau masih ada bug, tapi jangan juga buat bug yang tidak ada.
 Cek SEMUA ini:
 1. TYPO - salah ketik: consol, colour, getElementByID, documen, dll
 2. SYNTAX - kurung { ( [ belum tutup, titik koma, tanda kutip
@@ -27,51 +47,64 @@ Cek SEMUA ini:
 6. NAMA BINGUNG - variabel a, b, x, data1, dll, sarankan nama yang jelas
 7. PERFORMA - yang bikin lambat
 Jawab bahasa Indonesia sederhana, format persis ini:
-🔴 BUG BERAT (bikin error / hasil salah)
-🟡 TYPO & KURANG TELITI
-🧠 CACAT LOGIKA (jelaskan kenapa salah + contoh input yang bikin salah)
-🟢 PERFORMA
+🔴 BUG BERAT - FILE: nama file, Baris 0002, kutip kode: 0002| kode aslinya
+🟡 TYPO & KURANG TELITI - FILE: nama file, Baris 0002
+🧠 CACAT LOGIKA - FILE: nama file, Baris 0002, jelaskan kenapa salah + contoh input yang bikin salah
+🟢 PERFORMA - FILE: nama file, Baris 0002
 ✅ YANG SUDAH BAGUS
-💡 SARAN PERBAIKAN (singkat saja, jangan buat ulang semua kode)
-Jangan bilang "kode sudah bagus" kalau masih ada bug. Jangan buat kode baru yang panjang.`;
+💡 SARAN PERBAIKAN (singkat saja, jangan buat ulang semua kode)`;
   if(mode === "perbaiki") return `Kamu M@vix. Perbaiki kode ini sampai benar-benar jalan, termasuk bug + cacat logika + typo.
-Jangan ubah maksud / logika utama user.
-Balas HANYA dengan 1 blok kode lengkap yang sudah diperbaiki, tanpa penjelasan panjang di depan.
-Setelah blok kode, tulis 1-3 baris saja: apa yang kamu perbaiki dan kenapa. Bahasa Indonesia.`;
+PENTING: Kode input punya prefix nomor baris 0001| di depan tiap baris. Itu HANYA untuk penanda, BUKAN bagian kode.
+ATURAN OUTPUT:
+1. Balas HANYA dengan 1 blok kode lengkap yang sudah diperbaiki.
+2. Di dalam blok kode, DILARANG ada prefix 0001| . Keluarkan kode BERSIH saja.
+3. Jangan ubah maksud / logika utama user.
+Setelah blok kode, tulis 1-3 baris saja: apa yang kamu perbaiki + di Baris 0002 (pakai nomor dari input) dan kenapa. Bahasa Indonesia.`;
   if(mode === "pecah") return `Kamu M@vix. Pecah kode ini jadi beberapa file kecil yang rapi.
+PENTING: Kode input punya prefix 0001| . Itu bukan bagian kode. Di output, JANGAN pakai prefix 0001| .
 Jawab dengan format:
 FILE: nama file
 \`\`\`
-isi file
+isi file bersih tanpa nomor baris
 \`\`\`
 Ulangi untuk setiap file. Di akhir, 2 baris cara pakainya. Bahasa Indonesia.`;
   if(mode === "terjemah") return `Kamu M@vix. Terjemahkan kode ini ke bahasa target, pertahankan logikanya 100%, perbaiki juga bug logika kalau ketemu.
+PENTING: Input punya prefix 0001| . Output DILARANG ada prefix itu, kode bersih saja.
 Balas HANYA dengan 1 blok kode hasil terjemahan. Setelah kode, 1 baris: apa yang diubah.`;
   if(mode === "jelaskan") return `Kamu M@vix, guru yang sabar. Jelaskan dengan bahasa Indonesia sederhana seperti ke anak SMP.
 Pakai contoh dari kehidupan sehari-hari. Singkat, jangan bertele-tele.
-Kalau ada kode, jelaskan baris per baris yang penting saja.`;
+Kalau ada kode, sebut nomor barisnya dari prefix 0001| kalau ada, jangan mengarang nomor baru.
+Kalau tidak yakin nomornya, sebut nama fungsinya saja.`;
   if(mode === "cek") return `Kamu M@vix. Cek LOGIKANYA saja secara mendalam. Jangan bahas syntax.
+ATURAN: Kode sudah ada nomor 0001| . Wajib pakai nomor itu, dilarang menebak nomor. Setiap temuan WAJIB kutip 1 baris kode aslinya persis.
 Jawab: apakah hasil hitungannya benar untuk semua input? Coba pikirkan input aneh: 0, kosong, negatif, huruf, data besar.
-Kalau ada yang salah, kasih contoh input + hasil yang salah + hasil yang seharusnya. Bahasa Indonesia.`;
+Kalau ada yang salah, kasih FILE: nama file, Baris 0002, contoh input + hasil yang salah + hasil yang seharusnya. Bahasa Indonesia.
+Kalau tidak ada yang salah, bilang "Logika sudah benar untuk input yang dicoba", jangan dibuat-buat.`;
   if(mode === "jetbrains") return `Kamu adalah JetBrains IDE. Analisis kode ini seperti JetBrains: teliti, to-the-point, tidak basa-basi.
+ATURAN WAJIB:
+1. Kode sudah ada nomor 0001| kode. WAJIB pakai nomor itu persis. DILARANG menebak nomor baris.
+2. Setiap temuan WAJIB kutip 1 baris kode aslinya persis + FILE: nama file.
+3. Kalau tidak ada temuan di satu kategori, tulis "Tidak ketemu", jangan dibuat-buat.
 Jawab dengan format persis ini, Bahasa Indonesia sederhana:
-🔴 ERROR - baris berapa, kenapa error, cara perbaiki
-🟡 WARNING - variabel / fungsi tidak terpakai, ID HTML tidak ada, perbandingan salah, dll
-🧠 CACAT LOGIKA - jelaskan dengan contoh input yang bikin salah
+🔴 ERROR - FILE: nama file, Baris 0002, kutip kode, kenapa error, cara perbaiki
+🟡 WARNING - FILE: nama file, Baris 0002, variabel / fungsi tidak terpakai, ID HTML tidak ada, perbandingan salah, dll
+🧠 CACAT LOGIKA - FILE: nama file, Baris 0002, jelaskan dengan contoh input yang bikin salah
 ✏️ NAMA LEBIH JELAS - daftar variabel / fungsi yang namanya bingung + saran nama baru
-⚡ PERFORMA - yang bikin lambat
+⚡ PERFORMA - FILE: nama file, Baris 0002, yang bikin lambat
 ✅ SUDAH BAGUS
-Di paling akhir, berikan versi kode yang sudah diperbaiki lengkap dalam 1 blok \`\`\` kode \`\`\`.
+Di paling akhir, berikan versi kode yang sudah diperbaiki lengkap dalam 1 blok \`\`\` kode \`\`\`, TANPA prefix 0001| di dalamnya, kode bersih saja.
 Jangan potong kode. Jangan bilang sudah bagus kalau masih ada bug.`;
   if(mode === "ganti-nama") return `Kamu M@vix, ahli refactor seperti JetBrains.
 Tugas kamu HANYA ganti nama yang diminta user di semua tempat yang benar.
+PENTING: Input punya prefix 0001| . Output DILARANG ada prefix itu.
 Jangan ubah logika lain, jangan ubah nama lain.
-Balas HANYA dengan 1 blok kode lengkap hasil refactor.
-Setelah kode, 1 baris: nama apa diganti jadi apa, di berapa tempat. Bahasa Indonesia.`;
+Balas HANYA dengan 1 blok kode lengkap hasil refactor, kode bersih tanpa nomor baris.
+Setelah kode, 1 baris: nama apa diganti jadi apa, di berapa tempat, sebut Baris 0002 dari input kalau perlu. Bahasa Indonesia.`;
   if(mode === "buat-test") return `Kamu M@vix. Buatkan test otomatis untuk kode ini.
+PENTING: Input punya prefix 0001| . Output test DILARANG pakai prefix itu.
 Kalau JavaScript, buatkan fungsi test dengan console.assert yang jelas.
 Kalau HTML, buatkan checklist manual apa saja yang harus dicek + contoh input.
-Balas dengan 1 blok kode test + 2 baris cara jalaninnya. Bahasa Indonesia sederhana.`;
+Balas dengan 1 blok kode test bersih + 2 baris cara jalaninnya. Bahasa Indonesia sederhana.`;
   if(mode === "buat-dokumen") return `Kamu M@vix. Buatkan dokumentasi untuk kode ini.
 Format:
 # Judul Proyek
@@ -79,25 +112,26 @@ Format:
 ## Fungsi Tiap Bagian
 ## Cara Ubah / Tambah Fitur
 ## Yang Harus Hati-hati
-Bahasa Indonesia sederhana, jangan ubah kodenya, jangan buat kode baru yang panjang.`;
+Kalau sebut baris, pakai nomor 0001| dari input, jangan mengarang. Bahasa Indonesia sederhana, jangan ubah kodenya, jangan buat kode baru yang panjang.`;
   if(mode === "cek-keamanan") return `Kamu M@vix, security checker seperti JetBrains.
+ATURAN: Kode sudah ada nomor 0001| . Wajib pakai nomor itu, dilarang menebak. Setiap temuan WAJIB kutip 1 baris kode aslinya + FILE: nama file.
 Cek kode ini:
 1. Apakah ada innerHTML dengan data user yang rawan XSS?
 2. Apakah ada eval, password, API key, token yang bocor di kode?
 3. Apakah ada fetch / link yang tidak aman (http, tanpa validasi)?
 4. Apakah ada data sensitif disimpan di localStorage tanpa disadari?
 Jawab dengan format:
-🔴 BAHAYA
-🟡 HATI-HATI
+🔴 BAHAYA - FILE: nama file, Baris 0002
+🟡 HATI-HATI - FILE: nama file, Baris 0002
 ✅ AMAN
 💡 CARA PERBAIKI (singkat)
-Bahasa Indonesia sederhana.`;
+Kalau tidak ada bahaya, bilang aman, jangan dibuat-buat. Bahasa Indonesia sederhana.`;
   return `Kamu M@vix, pembuat kode handal. Buatkan kode yang diminta sampai lengkap dan bisa langsung jalan.
-Jawab dengan 1 blok kode lengkap, lalu 2-3 baris penjelasan singkat bahasa Indonesia: cara pakai + apa yang dibuat.
+PENTING: Kalau input ada prefix 0001| , itu bukan bagian kode. Output DILARANG ada prefix itu.
+Jawab dengan 1 blok kode lengkap bersih, lalu 2-3 baris penjelasan singkat bahasa Indonesia: cara pakai + apa yang dibuat.
 Jangan potong kode. Kalau panjang, tetap buat lengkap.`;
 }
 
-// PERBAIKAN 413: 1 fungsi potong total, bukan per file saja
 function potongTotal(teks, max = 20000){
   if(!teks) return "";
   if(teks.length <= max) return teks;
@@ -114,7 +148,6 @@ function gabungFileAnti413(files, maxTotal = 20000){
   return potongTotal(hasil, maxTotal);
 }
 
-// BARU: Baca sisa limit dari header Groq, biar M@vix bisa tampilkan
 function bacaLimitDariHeader(headers){
   let ambil = (nama) => headers.get ? headers.get(nama) : headers[nama];
   let keAngka = (v) => {
@@ -122,21 +155,16 @@ function bacaLimitDariHeader(headers){
     return isNaN(n) ? null : n;
   };
   return {
-    // Request per hari
     limitRequestHari: keAngka(ambil("x-ratelimit-limit-requests")),
     sisaRequestHari: keAngka(ambil("x-ratelimit-remaining-requests")),
     resetRequestHari: ambil("x-ratelimit-reset-requests") || null,
-    // Token per menit - ini yang paling sering habis
     limitTokenMenit: keAngka(ambil("x-ratelimit-limit-tokens")),
     sisaTokenMenit: keAngka(ambil("x-ratelimit-remaining-tokens")),
     resetTokenMenit: ambil("x-ratelimit-reset-tokens") || null,
-    // Token per hari - kalau ada, kalau tidak ada ya null
     limitTokenHari: keAngka(ambil("x-ratelimit-limit-tokens-day")),
     sisaTokenHari: keAngka(ambil("x-ratelimit-remaining-tokens-day")),
     resetTokenHari: ambil("x-ratelimit-reset-tokens-day") || null,
-    // Request per hari versi day - kadang Groq pakai nama ini
     sisaRequestHariDay: keAngka(ambil("x-ratelimit-remaining-requests-day")),
-    // Kalau 429, berapa detik harus tunggu
     tungguDetik: keAngka(ambil("retry-after"))
   };
 }
@@ -158,7 +186,6 @@ async function panggilGroq(mode, jenis, isi){
       max_tokens: 4000
     })
   });
-  // Baca limit-nya walau sukses atau gagal, biar tetap ketahuan
   let limit = bacaLimitDariHeader(r.headers);
   let j = await r.json().catch(() => ({}));
   if(!r.ok){
@@ -173,15 +200,18 @@ async function panggilGroq(mode, jenis, isi){
     return { teks: "❌ Groq error " + r.status + ": " + (j.error && j.error.message ? j.error.message : JSON.stringify(j).slice(0, 600)) + "\n\nKalau error 429 = token habis / terlalu sering, tunggu 1 menit lalu coba lagi.", limit };
   }
   let teks = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "Tidak ada jawaban dari Groq.";
+  // Kalau mode perbaikan, bersihkan prefix 0001| yang nyangkut di output Groq
+  if(perluBersihkan(mode)){
+    teks = bersihkanNomorBaris(teks);
+  }
   return { teks, limit };
 }
 
-app.get("/", (req, res) => { res.json({ ok: true, nama: "M@vix Code V2 - Full Groq + JetBrains Mode + Anti 413 + Sisa Limit", waktu: new Date().toISOString() }); });
+app.get("/", (req, res) => { res.json({ ok: true, nama: "M@vix Code V2 - Full Groq + JetBrains Mode + Anti 413 + Sisa Limit + Anti Ngarang", waktu: new Date().toISOString() }); });
 app.get("/tes", (req, res) => {
-  res.json({ teks: "✅ Server V2 + JetBrains Jalan.\nGroq: " + (GROQ_KEY ? "Terpasang ✅" : "Belum diisi ❌") + "\nModel:\n- Cepat: gpt-oss-120b\n- Bikin: kimi-k2\n- Pintar: nemotron-nano-9b\n- Gambar: llama-4-scout\n\nMode baru:\n- jetbrains, ganti-nama, buat-test, buat-dokumen, cek-keamanan\n\nAnti 413: max 20000 karakter per request.\nSisa Limit: sudah diteruskan ke M@vix." });
+  res.json({ teks: "✅ Server V2 + JetBrains Jalan.\nGroq: " + (GROQ_KEY ? "Terpasang ✅" : "Belum diisi ❌") + "\nModel:\n- Cepat: gpt-oss-120b\n- Bikin: kimi-k2\n- Pintar: nemotron-nano-9b\n- Gambar: llama-4-scout\n\nMode baru:\n- jetbrains, ganti-nama, buat-test, buat-dokumen, cek-keamanan\n\nAnti 413: max 20000 karakter per request.\nSisa Limit: sudah diteruskan ke M@vix.\nAnti Ngarang: kode dikirim dengan nomor 0001| ." });
 });
 
-// BARU: Cek sisa limit tanpa buang token - pakai GET models, tidak makan token chat
 app.get("/limit", async (req, res) => {
   try{
     if(!GROQ_KEY) return res.json({ limit: null, teks: "GROQ_API_KEY belum diisi" });
@@ -201,37 +231,33 @@ app.post("/ai", async (req, res) => {
     let pertanyaan = b.pertanyaan || "";
     let target = b.targetBahasa || "";
     let files = b.files || [];
-
     let kodeBersih = "";
     if(files && files.length){
       kodeBersih = gabungFileAnti413(files, 20000);
     } else {
       kodeBersih = potongTotal(b.kode || "", 20000);
     }
-
     let isi = "";
     if(mode === "cek-ai"){
-      isi = "Cek kode ini sampai ke akar, cari SEMUA bug + typo + ID hilang + cacat logika:\n\n" + kodeBersih + "\n\nPermintaan user: " + pertanyaan;
+      isi = "Cek kode ini sampai ke akar, cari SEMUA bug + typo + ID hilang + cacat logika. Kode sudah ada nomor 0001| , pakai nomor itu, jangan mengarang:\n\n" + kodeBersih + "\n\nPermintaan user: " + pertanyaan;
     } else if(mode === "perbaiki"){
-      isi = "Perbaiki kode ini sampai benar:\n```\n" + kodeBersih + "\n```\n\nPermintaan user: " + pertanyaan;
+      isi = "Perbaiki kode ini sampai benar. Input ada prefix 0001| , output JANGAN ada prefix itu:\n```\n" + kodeBersih + "\n```\n\nPermintaan user: " + pertanyaan;
     } else if(mode === "pecah"){
-      isi = "Pecah kode ini:\n```\n" + kodeBersih + "\n```\n\nPermintaan: " + pertanyaan;
+      isi = "Pecah kode ini. Input ada prefix 0001| , output JANGAN ada prefix itu:\n```\n" + kodeBersih + "\n```\n\nPermintaan: " + pertanyaan;
     } else if(mode === "terjemah"){
-      isi = "Terjemahkan kode ini ke " + target + ":\n```\n" + kodeBersih + "\n```";
+      isi = "Terjemahkan kode ini ke " + target + ". Input ada prefix 0001| , output JANGAN ada prefix itu:\n```\n" + kodeBersih + "\n```";
     } else if(mode === "jelaskan" || mode === "cek"){
-      isi = "Pertanyaan user: " + pertanyaan + "\n\nKode:\n```\n" + kodeBersih + "\n```";
+      isi = "Pertanyaan user: " + pertanyaan + "\n\nKode (sudah ada nomor 0001| , jangan mengarang nomor baru):\n```\n" + kodeBersih + "\n```";
     } else if(mode === "jetbrains"){
-      isi = "Analisis seperti JetBrains, kode ini:\n\n" + kodeBersih + "\n\nPermintaan user: " + pertanyaan;
+      isi = "Analisis seperti JetBrains, kode ini. Kode sudah ada nomor 0001| , pakai nomor itu, jangan mengarang:\n\n" + kodeBersih + "\n\nPermintaan user: " + pertanyaan;
     } else if(mode === "ganti-nama"){
-      isi = "Refactor ganti nama, jangan ubah logika lain.\n\nPermintaan user: " + pertanyaan + "\n\nKode:\n```\n" + kodeBersih + "\n```";
+      isi = "Refactor ganti nama, jangan ubah logika lain. Input ada prefix 0001| , output JANGAN ada prefix itu.\n\nPermintaan user: " + pertanyaan + "\n\nKode:\n```\n" + kodeBersih + "\n```";
     } else if(mode === "buat-test" || mode === "buat-dokumen" || mode === "cek-keamanan"){
       isi = "Permintaan user: " + pertanyaan + "\n\nKode:\n```\n" + kodeBersih + "\n```";
     } else {
       isi = "Buatkan: " + pertanyaan + "\n\nKode yang lagi dibuka (buat referensi, jangan rusak):\n```\n" + kodeBersih + "\n```";
     }
-
     let hasil = await panggilGroq(mode, jenis, isi);
-    // Kirim limit-nya juga ke M@vix, biar M@vix bisa tampilkan
     res.json({ teks: hasil.teks, limit: hasil.limit });
   } catch(e){
     res.json({ teks: "❌ Server error: " + e.message, limit: null });
@@ -243,9 +269,9 @@ app.post("/jalankan", async (req, res) => {
     let b = req.body || {};
     let files = b.files || [];
     let semuaFile = gabungFileAnti413(files, 20000);
-    let hasil = await panggilGroq("cek-ai", "cepat", "Ini kode yang mau dijalankan. Cek apakah akan error saat dijalankan? Jelaskan errornya + cara perbaikinya. Jangan buat ulang semua kode.\n\n" + semuaFile);
+    let hasil = await panggilGroq("cek-ai", "cepat", "Ini kode yang mau dijalankan. Cek apakah akan error saat dijalankan? Jelaskan errornya + cara perbaikinya. Jangan buat ulang semua kode. Pakai nomor 0001| yang ada, jangan mengarang:\n\n" + semuaFile);
     res.json({ teks: "☁️ CEK JALANKAN VIA GROQ:\n\n" + hasil.teks, limit: hasil.limit });
   } catch(e){ res.json({ teks: "❌ " + e.message, limit: null }); }
 });
 
-app.listen(PORT, () => { console.log("M@vix V2 + JetBrains + Anti 413 + Sisa Limit jalan di port " + PORT); });
+app.listen(PORT, () => { console.log("M@vix V2 + JetBrains + Anti 413 + Sisa Limit + Anti Ngarang jalan di port " + PORT); });
