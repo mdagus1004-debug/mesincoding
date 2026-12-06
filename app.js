@@ -1,4 +1,4 @@
-// M@vix Code V2 - app.js FINAL: Anti Ngarang Nomor + Nomor Sinkron 22px + Klik Baris + Sisa Limit Groq
+// M@vix Code V2 - app.js FINAL: Editor SATU - Nomor + Kode 1 Div + Anti Ngarang Nomor + Klik Baris + Sisa Limit Groq
 let $ = id => document.getElementById(id);
 let state = JSON.parse(localStorage.getItem("mavix_v2") || "null") || {
   proyek: [{ nama: "Proyek 1", file: [{ nama: "index.html", isi: "<!DOCTYPE html>\n<html>\n<head><title>Hai</title></head>\n<body>\n<h1 id=\"judul\">Halo M@vix</h1>\n<button onclick=\"ganti()\">Ganti</button>\n<script>\nfunction ganti(){ document.getElementById('judul').textContent = 'Berhasil!'; }\n</script>\n</body>\n</html>" }] }],
@@ -322,48 +322,96 @@ function buatTombolImportGitHub(){
   if(tempat&&tempat.parentElement) tempat.parentElement.appendChild(btn2);
 }
 
-// ---------- EDITOR ----------
-function isiEditor(){ if(!$("codeBos")) return; $("codeBos").value=fileAktif().isi||""; updateInfoBaris(); updateNomorBaris(); }
-function simpanDariEditor(){ if(fileAktif()&&$("codeBos")) fileAktif().isi=$("codeBos").value; simpan(); }
+// ---------- EDITOR SATU - NOMOR + KODE 1 DIV ----------
+const TINGGI_BARIS = 22;
+let _sedangRenderSatu = false;
+function ambilKodeDariSatu(){
+  let isi=$("editorSatuIsi"); if(!isi) return $("codeBos") ? $("codeBos").value : "";
+  let teks="";
+  isi.querySelectorAll(".baris-kode .kode").forEach((el,i)=>{
+    if(i>0) teks+="\n";
+    teks+=el.innerText.replace(/\u00a0/g,"");
+  });
+  return teks;
+}
+function renderEditorSatu(){
+  let isi=$("editorSatuIsi"); let ta=$("codeBos");
+  if(!isi||!ta) return;
+  if(_sedangRenderSatu) return;
+  _sedangRenderSatu=true;
+  let scrollTop = $("editorSatu") ? $("editorSatu").scrollTop : 0;
+  let lines=(ta.value||"").split("\n");
+  let pos=ta.selectionStart||0;
+  let barisKursor=(ta.value||"").slice(0,pos).split("\n").length;
+  let html="";
+  lines.forEach((t,i)=>{
+    let tampil=t===""?"&nbsp;":escapeHtml(t);
+    html+='<div class="baris-kode'+(i+1===barisKursor?' aktif':'')+'" data-baris="'+(i+1)+'"><span class="no">'+(i+1)+'</span><span class="kode">'+tampil+'</span></div>';
+  });
+  isi.innerHTML=html;
+  isi.querySelectorAll(".baris-kode").forEach(div=>{
+    div.addEventListener("click",()=>{
+      let no=parseInt(div.dataset.baris);
+      let lines2=(ta.value||"").split("\n");
+      let p=0; for(let i=0;i<no-1;i++) p+=lines2[i].length+1;
+      ta.selectionStart=p; ta.selectionEnd=p+lines2[no-1].length;
+      updateNomorBaris();
+    });
+  });
+  if($("editorSatu")) $("editorSatu").scrollTop=scrollTop;
+  _sedangRenderSatu=false;
+}
+function isiEditor(){ if(!$("codeBos")) return; $("codeBos").value=fileAktif().isi||""; updateInfoBaris(); renderEditorSatu(); }
+function simpanDariEditor(){
+  if(!fileAktif()) return;
+  if($("editorSatuIsi") && document.activeElement===$("editorSatuIsi")){
+    fileAktif().isi=ambilKodeDariSatu();
+    if($("codeBos")) $("codeBos").value=fileAktif().isi;
+  } else if($("codeBos")){
+    fileAktif().isi=$("codeBos").value;
+  }
+  simpan();
+}
 function updateInfoBaris(){
   if(!$("codeBos")||!$("infoBaris")) return;
   let v=$("codeBos").value;
   $("infoBaris").textContent=v.split("\n").length+" baris • "+v.length+" karakter";
   updateNomorBaris();
 }
-
-// ---------- NOMOR BARIS - SINKRON 22px, 1 FUNGSI SAJA ----------
-const TINGGI_BARIS = 22;
 function updateNomorBaris(){
-  let ta=$("codeBos"); let ln=$("lineNumbers");
-  if(!ta||!ln) return;
-  let lines=ta.value.split("\n").length;
+  let ta=$("codeBos"); if(!ta) return;
   let pos=ta.selectionStart||0;
-  let barisKursor=ta.value.slice(0,pos).split("\n").length;
-  let kolom=pos-ta.value.lastIndexOf("\n",pos-1);
-  let html="";
-  for(let i=1;i<=lines;i++){ html+=`<span class="ln${i===barisKursor?' aktif':''}">${i}</span>`; }
-  let ketemuSebelumnya=hasilCari.slice();
-  let aktifSebelumnya=indexCari>=0 ? hasilCari[indexCari] : -1;
-  ln.innerHTML=html;
-  ln.scrollTop=ta.scrollTop;
+  let barisKursor=(ta.value||"").slice(0,pos).split("\n").length;
+  let kolom=pos-(ta.value||"").lastIndexOf("\n",pos-1);
+  renderEditorSatu();
   if($("infoKolom")) $("infoKolom").textContent="Baris "+barisKursor+", Kolom "+kolom;
-  if(ketemuSebelumnya.length){
-    let semua=ln.querySelectorAll(".ln");
-    ketemuSebelumnya.forEach(no=>{ if(semua[no-1]) semua[no-1].classList.add("ketemu"); });
-    if(aktifSebelumnya>0&&semua[aktifSebelumnya-1]) semua[aktifSebelumnya-1].classList.add("ketemu-aktif");
+  let ln=$("lineNumbers"); if(ln) ln.innerHTML="";
+  if(hasilCari.length){
+    let isi=$("editorSatuIsi"); if(!isi) return;
+    let semua=isi.querySelectorAll(".baris-kode");
+    hasilCari.forEach(no=>{ if(semua[no-1]) semua[no-1].classList.add("ketemu"); });
+    if(indexCari>=0 && hasilCari[indexCari] && semua[hasilCari[indexCari]-1]) semua[hasilCari[indexCari]-1].classList.add("ketemu-aktif");
   }
 }
 function lompatKeBaris(noBaris){
   let ta=$("codeBos"); if(!ta) return;
-  let lines=ta.value.split("\n");
+  let lines=(ta.value||"").split("\n");
   if(noBaris<1) noBaris=1;
   if(noBaris>lines.length) noBaris=lines.length;
   let pos=0;
   for(let i=0;i<noBaris-1;i++) pos+=lines[i].length+1;
-  ta.focus();
-  ta.setSelectionRange(pos,pos+lines[noBaris-1].length);
-  ta.scrollTop=(noBaris-5)*TINGGI_BARIS;
+  ta.selectionStart=pos; ta.selectionEnd=pos+lines[noBaris-1].length;
+  renderEditorSatu();
+  let isi=$("editorSatuIsi"); let wadah=$("editorSatu");
+  if(isi&&wadah){
+    let target=isi.querySelector('[data-baris="'+noBaris+'"]');
+    if(target){
+      wadah.scrollTop=target.offsetTop - 5*TINGGI_BARIS;
+      isi.querySelectorAll(".baris-kode").forEach(d=>d.classList.remove("aktif"));
+      target.classList.add("aktif");
+      target.scrollIntoView({block:"center"});
+    }
+  }
   updateNomorBaris();
 }
 
@@ -392,12 +440,10 @@ function lompatKeHasilCari(idx){
   let pos=0; for(let i=0;i<noBaris-1;i++) pos+=lines[i].length+1;
   let lineText=lines[noBaris-1]||"";
   let startKata=lineText.toLowerCase().indexOf(kataCariTerakhir.toLowerCase()); if(startKata===-1) startKata=0;
-  $("codeBos").focus();
-  $("codeBos").setSelectionRange(pos+startKata,pos+startKata+kataCariTerakhir.length);
-  $("codeBos").scrollTop=(noBaris-5)*TINGGI_BARIS;
+  $("codeBos").selectionStart=pos+startKata; $("codeBos").selectionEnd=pos+startKata+kataCariTerakhir.length;
   if($("cariInfo")) $("cariInfo").textContent=(indexCari+1)+" / "+hasilCari.length;
   if($("cariHasilBaris")) $("cariHasilBaris").textContent="Baris "+noBaris+" • "+lineText.trim().slice(0,60);
-  updateNomorBaris();
+  lompatKeBaris(noBaris);
 }
 function bukaCari(){
   let bar=$("cariBar"); if(bar) bar.style.display="flex";
@@ -409,7 +455,7 @@ function tutupCari(){
   if($("cariHasilBaris")) $("cariHasilBaris").textContent="—";
   if($("cariInfo")) $("cariInfo").textContent="0 / 0";
   updateNomorBaris();
-  if($("codeBos")) $("codeBos").focus();
+  if($("editorSatuIsi")) $("editorSatuIsi").focus();
 }
 function cariDiSemuaFile(){
   let kata=prompt("Cari di SEMUA file proyek ini:\nContoh: TablesDB / listLog / license.js","TablesDB");
@@ -438,26 +484,28 @@ function gantiSemuaDiFile(){
   if(!jumlah) return alert("Tidak ketemu '"+lama+"' di file ini.");
   if(!confirm("Ganti "+jumlah+" tempat:\n'"+lama+"' → '"+baru+"'\n\nLanjut?")) return;
   $("codeBos").value=isi.split(lama).join(baru);
-  simpanDariEditor(); updateInfoBaris(); updateNomorBaris();
+  simpanDariEditor(); updateInfoBaris(); renderEditorSatu();
   alert("✅ Berhasil ganti "+jumlah+" tempat!");
 }
-if($("codeBos")){
-  $("codeBos").addEventListener("input",()=>{
-    riwayatUndo.push($("codeBos").value); if(riwayatUndo.length>80) riwayatUndo.shift();
+if($("editorSatuIsi")){
+  $("editorSatuIsi").addEventListener("input",()=>{
+    let teks=ambilKodeDariSatu();
+    if($("codeBos")) $("codeBos").value=teks;
+    riwayatUndo.push(teks); if(riwayatUndo.length>80) riwayatUndo.shift();
     if($("infoKetik")) $("infoKetik").textContent="Mengetik..."; simpanDariEditor(); updateInfoBaris();
     clearTimeout(window._tKetik); window._tKetik=setTimeout(()=>{ if($("infoKetik")) $("infoKetik").textContent="Tersimpan ✓"; },800);
   });
-  $("codeBos").addEventListener("scroll",()=>{
-    let ln=$("lineNumbers"); if(ln) ln.scrollTop=$("codeBos").scrollTop;
-  });
-  $("codeBos").addEventListener("keyup",updateNomorBaris);
-  $("codeBos").addEventListener("click",updateNomorBaris);
-  $("codeBos").addEventListener("keydown",e=>{
-    if(e.key==="Tab"){ e.preventDefault(); let s=e.target.selectionStart; e.target.value=e.target.value.slice(0,s)+"  "+e.target.value.slice(e.target.selectionEnd); e.target.selectionStart=e.target.selectionEnd=s+2; updateNomorBaris(); }
+  $("editorSatuIsi").addEventListener("click",updateNomorBaris);
+  $("editorSatuIsi").addEventListener("keyup",updateNomorBaris);
+  $("editorSatuIsi").addEventListener("keydown",e=>{
+    if(e.key==="Tab"){ e.preventDefault(); document.execCommand("insertText",false,"  "); }
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){ e.preventDefault(); simpanDariEditor(); if($("infoKetik")) $("infoKetik").textContent="Tersimpan ✓"; }
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="f"){ e.preventDefault(); bukaCari(); }
     if(e.key==="Escape"&&$("cariBar")&&$("cariBar").style.display==="flex"){ tutupCari(); }
   });
+}
+if($("codeBos")){
+  $("codeBos").addEventListener("input",()=>{ renderEditorSatu(); });
 }
 if($("inputCari")){
   $("inputCari").addEventListener("input",jalankanCari);
@@ -480,13 +528,15 @@ if($("btnLompatBaris")) $("btnLompatBaris").onclick=()=>{
 };
 document.querySelectorAll("#barSimbol button").forEach(b=>{
   b.onclick=()=>{
-    let t=$("codeBos"), s=t.selectionStart, sisip=b.dataset.sisip;
-    t.value=t.value.slice(0,s)+sisip+t.value.slice(t.selectionEnd);
-    t.focus(); t.selectionStart=t.selectionEnd=s+sisip.length; simpanDariEditor(); updateInfoBaris();
+    let isi=$("editorSatuIsi"); if(!isi) return;
+    isi.focus();
+    document.execCommand("insertText",false,b.dataset.sisip);
+    let teks=ambilKodeDariSatu(); if($("codeBos")) $("codeBos").value=teks;
+    simpanDariEditor(); updateInfoBaris(); renderEditorSatu();
   };
 });
-if($("btnUndo")) $("btnUndo").onclick=()=>{ if(!riwayatUndo.length) return; riwayatRedo.push($("codeBos").value); $("codeBos").value=riwayatUndo.pop(); simpanDariEditor(); updateInfoBaris(); };
-if($("btnRedo")) $("btnRedo").onclick=()=>{ if(!riwayatRedo.length) return; $("codeBos").value=riwayatRedo.pop(); simpanDariEditor(); updateInfoBaris(); };
+if($("btnUndo")) $("btnUndo").onclick=()=>{ if(!riwayatUndo.length) return; riwayatRedo.push($("codeBos").value); $("codeBos").value=riwayatUndo.pop(); simpanDariEditor(); updateInfoBaris(); renderEditorSatu(); };
+if($("btnRedo")) $("btnRedo").onclick=()=>{ if(!riwayatRedo.length) return; $("codeBos").value=riwayatRedo.pop(); simpanDariEditor(); updateInfoBaris(); renderEditorSatu(); };
 if($("btnRapikan")) $("btnRapikan").onclick=async()=>{ await kirimKeGroq("perbaiki","Rapikan kode ini, jangan ubah logikanya. Indentasi rapi.",$("codeBos").value,true); };
 if($("btnSalin")) $("btnSalin").onclick=async()=>{ await navigator.clipboard.writeText($("codeBos").value); alert("Disalin!"); };
 if($("btnTemplate")) $("btnTemplate").onclick=()=>{
@@ -505,7 +555,7 @@ if($("btnRiwayat")) $("btnRiwayat").onclick=()=>{
   let teks=semua.map((v,i)=>(i+1)+". "+v.waktu+" - "+v.file).join("\n");
   let pilih=prompt("Pilih nomor versi untuk dikembalikan:\n"+teks,"1"); if(!pilih) return;
   let v=semua[parseInt(pilih)-1]; if(!v) return;
-  $("codeBos").value=v.isi; simpanDariEditor(); alert("Dikembalikan ke versi "+v.waktu);
+  $("codeBos").value=v.isi; simpanDariEditor(); renderEditorSatu(); alert("Dikembalikan ke versi "+v.waktu);
 };
 if($("btnBackup")) $("btnBackup").onclick=()=>{
   let blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
@@ -570,7 +620,7 @@ async function kirimKeGroq(mode, pertanyaan, kode, pakaiKeEditor=false){
       if(m){
         let bersih = tanpaNomorBaris(m[1].trim());
         if(bersih.length>20){
-          $("codeBos").value=bersih; simpanDariEditor(); updateInfoBaris();
+          $("codeBos").value=bersih; simpanDariEditor(); updateInfoBaris(); renderEditorSatu();
         }
       }
     }
@@ -671,7 +721,7 @@ function renderDiskusi(){
     div.innerHTML=html.replace(/\n/g,"<br>");
     $("diskusiBox").appendChild(div);
   });
-  $("diskusiBox").querySelectorAll(".btn-pakai-kode").forEach(b=>{ b.onclick=()=>{ $("codeBos").value=decodeURIComponent(b.dataset.kode); simpanDariEditor(); updateInfoBaris(); pindahLayar("kode"); alert("Kode dimasukkan ke editor!"); }; });
+  $("diskusiBox").querySelectorAll(".btn-pakai-kode").forEach(b=>{ b.onclick=()=>{ $("codeBos").value=decodeURIComponent(b.dataset.kode); simpanDariEditor(); updateInfoBaris(); renderEditorSatu(); pindahLayar("kode"); alert("Kode dimasukkan ke editor!"); }; });
   $("diskusiBox").scrollTop=$("diskusiBox").scrollHeight;
 }
 async function kirimDiskusi(){
@@ -747,5 +797,5 @@ renderProyekFile(); isiEditor(); renderDiskusi();
 daftarServiceWorker();
 buatTombolUpdate();
 buatTombolImportGitHub();
-setTimeout(updateNomorBaris,300);
+setTimeout(renderEditorSatu,300);
 setTimeout(cekLimitGroq,500);
