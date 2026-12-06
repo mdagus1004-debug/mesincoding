@@ -1,4 +1,4 @@
-// M@vix Code V2 - server.js FINAL: Anti 413 Groq + Anti Dobel Payload
+// M@vix Code V2 - server.js FINAL: Anti 413 Groq + Anti Dobel Payload + Tampil Sisa Limit Groq
 // Env di Render: GROQ_API_KEY, PORT
 const express = require("express");
 const cors = require("cors");
@@ -114,10 +114,36 @@ function gabungFileAnti413(files, maxTotal = 20000){
   return potongTotal(hasil, maxTotal);
 }
 
+// BARU: Baca sisa limit dari header Groq, biar M@vix bisa tampilkan
+function bacaLimitDariHeader(headers){
+  let ambil = (nama) => headers.get ? headers.get(nama) : headers[nama];
+  let keAngka = (v) => {
+    let n = parseInt(v);
+    return isNaN(n) ? null : n;
+  };
+  return {
+    // Request per hari
+    limitRequestHari: keAngka(ambil("x-ratelimit-limit-requests")),
+    sisaRequestHari: keAngka(ambil("x-ratelimit-remaining-requests")),
+    resetRequestHari: ambil("x-ratelimit-reset-requests") || null,
+    // Token per menit - ini yang paling sering habis
+    limitTokenMenit: keAngka(ambil("x-ratelimit-limit-tokens")),
+    sisaTokenMenit: keAngka(ambil("x-ratelimit-remaining-tokens")),
+    resetTokenMenit: ambil("x-ratelimit-reset-tokens") || null,
+    // Token per hari - kalau ada, kalau tidak ada ya null
+    limitTokenHari: keAngka(ambil("x-ratelimit-limit-tokens-day")),
+    sisaTokenHari: keAngka(ambil("x-ratelimit-remaining-tokens-day")),
+    resetTokenHari: ambil("x-ratelimit-reset-tokens-day") || null,
+    // Request per hari versi day - kadang Groq pakai nama ini
+    sisaRequestHariDay: keAngka(ambil("x-ratelimit-remaining-requests-day")),
+    // Kalau 429, berapa detik harus tunggu
+    tungguDetik: keAngka(ambil("retry-after"))
+  };
+}
+
 async function panggilGroq(mode, jenis, isi){
-  if(!GROQ_KEY) return "❌ GROQ_API_KEY belum diisi di Render.\n\nCara isi:\n1. Buka dashboard Render\n2. Pilih service ini\n3. Environment > Add Environment Variable\n4. Key: GROQ_API_KEY, Value: gsk_xxx kamu\n5. Save, tunggu deploy ulang.";
+  if(!GROQ_KEY) return { teks: "❌ GROQ_API_KEY belum diisi di Render.\n\nCara isi:\n1. Buka dashboard Render\n2. Pilih service ini\n3. Environment > Add Environment Variable\n4. Key: GROQ_API_KEY, Value: gsk_xxx kamu\n5. Save, tunggu deploy ulang.", limit: null };
   let model = modelDariJenis(jenis);
-  // Potong lagi sebelum kirim ke Groq, biar tidak 413 dari Groq
   isi = potongTotal(isi, 22000);
   let r = await fetch(GROQ_URL, {
     method: "POST",
@@ -132,17 +158,39 @@ async function panggilGroq(mode, jenis, isi){
       max_tokens: 4000
     })
   });
+  // Baca limit-nya walau sukses atau gagal, biar tetap ketahuan
+  let limit = bacaLimitDariHeader(r.headers);
   let j = await r.json().catch(() => ({}));
   if(!r.ok){
-    if(r.status === 413) return "❌ 413 dari Groq - Kode terlalu besar untuk Groq.\n\nSolusi: Pencet Cek AI lalu pilih 2 = Cek 1 file saja. Jangan cek semua file sekaligus kalau proyek gede seperti kasirmudah-web.\n\nDetail Groq: " + (j.error && j.error.message ? j.error.message.slice(0, 300) : "");
-    return "❌ Groq error " + r.status + ": " + (j.error && j.error.message ? j.error.message : JSON.stringify(j).slice(0, 600)) + "\n\nKalau error 429 = token habis / terlalu sering, tunggu 1 menit lalu coba lagi.";
+    if(r.status === 413) return { teks: "❌ 413 dari Groq - Kode terlalu besar untuk Groq.\n\nSolusi: Pencet Cek AI lalu pilih 2 = Cek 1 file saja. Jangan cek semua file sekaligus kalau proyek gede seperti kasirmudah-web.\n\nDetail Groq: " + (j.error && j.error.message ? j.error.message.slice(0, 300) : ""), limit };
+    if(r.status === 429){
+      let tunggu = limit.tungguDetik || 60;
+      let pesanReset = limit.resetTokenMenit ? " Token reset dalam " + limit.resetTokenMenit + "." : "";
+      let pesanHari = "";
+      if(limit.sisaRequestHari === 0) pesanHari = "\n\nRequest hari ini sudah habis. Reset dalam " + (limit.resetRequestHari || "sampai besok") + ". Coba ganti model lain atau tunggu besok.";
+      return { teks: "❌ 429 dari Groq - Limit habis.\n\nTunggu " + tunggu + " detik dulu baru tekan lagi." + pesanReset + pesanHari + "\n\nDetail Groq: " + (j.error && j.error.message ? j.error.message.slice(0, 300) : ""), limit };
+    }
+    return { teks: "❌ Groq error " + r.status + ": " + (j.error && j.error.message ? j.error.message : JSON.stringify(j).slice(0, 600)) + "\n\nKalau error 429 = token habis / terlalu sering, tunggu 1 menit lalu coba lagi.", limit };
   }
-  return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "Tidak ada jawaban dari Groq.";
+  let teks = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "Tidak ada jawaban dari Groq.";
+  return { teks, limit };
 }
 
-app.get("/", (req, res) => { res.json({ ok: true, nama: "M@vix Code V2 - Full Groq + JetBrains Mode + Anti 413", waktu: new Date().toISOString() }); });
+app.get("/", (req, res) => { res.json({ ok: true, nama: "M@vix Code V2 - Full Groq + JetBrains Mode + Anti 413 + Sisa Limit", waktu: new Date().toISOString() }); });
 app.get("/tes", (req, res) => {
-  res.json({ teks: "✅ Server V2 + JetBrains Jalan.\nGroq: " + (GROQ_KEY ? "Terpasang ✅" : "Belum diisi ❌") + "\nModel:\n- Cepat: gpt-oss-120b\n- Bikin: kimi-k2\n- Pintar: nemotron-nano-9b\n- Gambar: llama-4-scout\n\nMode baru:\n- jetbrains, ganti-nama, buat-test, buat-dokumen, cek-keamanan\n\nAnti 413: max 20000 karakter per request." });
+  res.json({ teks: "✅ Server V2 + JetBrains Jalan.\nGroq: " + (GROQ_KEY ? "Terpasang ✅" : "Belum diisi ❌") + "\nModel:\n- Cepat: gpt-oss-120b\n- Bikin: kimi-k2\n- Pintar: nemotron-nano-9b\n- Gambar: llama-4-scout\n\nMode baru:\n- jetbrains, ganti-nama, buat-test, buat-dokumen, cek-keamanan\n\nAnti 413: max 20000 karakter per request.\nSisa Limit: sudah diteruskan ke M@vix." });
+});
+
+// BARU: Cek sisa limit tanpa buang token - pakai GET models, tidak makan token chat
+app.get("/limit", async (req, res) => {
+  try{
+    if(!GROQ_KEY) return res.json({ limit: null, teks: "GROQ_API_KEY belum diisi" });
+    let r = await fetch("https://api.groq.com/openai/v1/models", {
+      headers: { "Authorization": "Bearer " + GROQ_KEY }
+    });
+    let limit = bacaLimitDariHeader(r.headers);
+    res.json({ limit, ok: r.ok });
+  } catch(e){ res.json({ limit: null, teks: "❌ " + e.message }); }
 });
 
 app.post("/ai", async (req, res) => {
@@ -154,8 +202,6 @@ app.post("/ai", async (req, res) => {
     let target = b.targetBahasa || "";
     let files = b.files || [];
 
-    // ANTI DOBEL: kalau files sudah ada, JANGAN pakai kode lagi. Kalau tidak ada, pakai kode saja.
-    // Ini yang bikin 413 kemarin: kode + files dikirim 2x.
     let kodeBersih = "";
     if(files && files.length){
       kodeBersih = gabungFileAnti413(files, 20000);
@@ -184,10 +230,11 @@ app.post("/ai", async (req, res) => {
       isi = "Buatkan: " + pertanyaan + "\n\nKode yang lagi dibuka (buat referensi, jangan rusak):\n```\n" + kodeBersih + "\n```";
     }
 
-    let teks = await panggilGroq(mode, jenis, isi);
-    res.json({ teks });
+    let hasil = await panggilGroq(mode, jenis, isi);
+    // Kirim limit-nya juga ke M@vix, biar M@vix bisa tampilkan
+    res.json({ teks: hasil.teks, limit: hasil.limit });
   } catch(e){
-    res.json({ teks: "❌ Server error: " + e.message });
+    res.json({ teks: "❌ Server error: " + e.message, limit: null });
   }
 });
 
@@ -196,9 +243,9 @@ app.post("/jalankan", async (req, res) => {
     let b = req.body || {};
     let files = b.files || [];
     let semuaFile = gabungFileAnti413(files, 20000);
-    let teks = await panggilGroq("cek-ai", "cepat", "Ini kode yang mau dijalankan. Cek apakah akan error saat dijalankan? Jelaskan errornya + cara perbaikinya. Jangan buat ulang semua kode.\n\n" + semuaFile);
-    res.json({ teks: "☁️ CEK JALANKAN VIA GROQ:\n\n" + teks });
-  } catch(e){ res.json({ teks: "❌ " + e.message }); }
+    let hasil = await panggilGroq("cek-ai", "cepat", "Ini kode yang mau dijalankan. Cek apakah akan error saat dijalankan? Jelaskan errornya + cara perbaikinya. Jangan buat ulang semua kode.\n\n" + semuaFile);
+    res.json({ teks: "☁️ CEK JALANKAN VIA GROQ:\n\n" + hasil.teks, limit: hasil.limit });
+  } catch(e){ res.json({ teks: "❌ " + e.message, limit: null }); }
 });
 
-app.listen(PORT, () => { console.log("M@vix V2 + JetBrains + Anti 413 jalan di port " + PORT); });
+app.listen(PORT, () => { console.log("M@vix V2 + JetBrains + Anti 413 + Sisa Limit jalan di port " + PORT); });
