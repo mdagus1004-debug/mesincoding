@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1E1A17">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <title>M@vix Kill Bug - Level 1-6</title>
 <link rel="stylesheet" href="./style.css">
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -261,7 +264,6 @@ async function cekBug(){
   document.getElementById('groqBox').textContent = 'Nunggu Groq...';
   document.getElementById('btnFix').style.display='none';
   try{
-    // PENTING: endpoint baru /api/cek, bukan /cek-bug lagi
     let res = await fetch('/api/cek',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kode,bahasa})});
     let data = await res.json();
     if(data.error){ document.getElementById('hasilList').innerHTML = data.error; return; }
