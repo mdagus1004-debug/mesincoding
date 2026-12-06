@@ -1,7 +1,5 @@
-// M@vix Code V2 - app.js SATU FILE SAJA
+// M@vix Code V2 - app.js SATU FILE SAJA + JetBrains Mode pakai Groq
 // Semua cek bug + logika -> Groq lewat server.js di Render
-// Tidak ada lagi Mesin 1-10, tidak ada regex ngarang
-// Hapus file lama: engine.js, ui.js, editor.js, proyek.js, ai.js, state.js
 
 let $ = id => document.getElementById(id);
 let state = JSON.parse(localStorage.getItem("mavix_v2") || "null") || {
@@ -242,6 +240,46 @@ $("btnTesServer").onclick = async () => {
     $("output").textContent = "☁️ SERVER:\n" + j.teks; pindahLayar("hasil");
   } catch(e){ $("output").textContent = "❌ Server tidak bisa dihubungi: " + e.message + "\nURL: " + state.renderUrl; pindahLayar("hasil"); }
 };
+
+// ---------- JETBRAINS MODE PAKAI GROQ ----------
+if($("btnJetBrains")){
+  $("btnJetBrains").onclick = () => kirimKeGroq("jetbrains",
+    "Kamu adalah JetBrains. Analisis kode ini seperti IDE JetBrains: " +
+    "1. Daftar semua error / bug dengan nomor baris, " +
+    "2. Variabel / fungsi yang tidak terpakai, " +
+    "3. ID HTML yang dipanggil di JS tapi tidak ada di HTML, " +
+    "4. Fungsi yang bisa disederhanakan, " +
+    "5. Saran nama variabel yang lebih jelas, " +
+    "6. Di akhir, berikan versi kode yang sudah diperbaiki lengkap dalam 1 blok ``` kode ```. " +
+    "Jawab dengan Bahasa Indonesia sederhana.",
+    $("codeBos").value, true);
+}
+if($("btnGantiNama")){
+  $("btnGantiNama").onclick = () => {
+    let lama = prompt("Nama lama yang mau diganti (contoh: ganti / judul / data):");
+    if(!lama) return;
+    let baru = prompt("Ganti jadi nama apa? (contoh: gantiJudul / updateJudul):");
+    if(!baru) return;
+    kirimKeGroq("ganti-nama",
+      "Tolong refactor / ganti nama '" + lama + "' menjadi '" + baru + "' di SEMUA file proyek ini, termasuk HTML, CSS, JS. Jangan ubah logika lain. Kembalikan kode file yang sedang dibuka dalam 1 blok ``` kode ``` saja.",
+      $("codeBos").value, true);
+  };
+}
+if($("btnBuatTest")){
+  $("btnBuatTest").onclick = () => kirimKeGroq("buat-test",
+    "Buatkan test otomatis untuk kode ini. Kalau JavaScript, buatkan fungsi test sederhana dengan console.assert. Kalau HTML, buatkan checklist manual apa yang harus dicek. Berikan hasilnya dalam 1 blok ``` kode ```.",
+    $("codeBos").value, false);
+}
+if($("btnBuatDokumen")){
+  $("btnBuatDokumen").onclick = () => kirimKeGroq("buat-dokumen",
+    "Buatkan dokumentasi untuk kode ini dengan Bahasa Indonesia: apa fungsi tiap bagian, cara pakai, cara ubah, dan hal yang harus hati-hati. Jangan ubah kodenya.",
+    $("codeBos").value, false);
+}
+if($("btnCekKeamanan")){
+  $("btnCekKeamanan").onclick = () => kirimKeGroq("cek-keamanan",
+    "Kamu adalah security checker JetBrains. Cek kode ini: 1. Apakah ada innerHTML dengan data user yang rawan XSS? 2. Apakah ada eval / password / API key yang bocor? 3. Apakah ada link / fetch yang tidak aman? Jelaskan dengan Bahasa Indonesia sederhana dan kasih cara perbaikinya.",
+    $("codeBos").value, false);
+}
 
 // ---------- PREVIEW ----------
 function jalankanPreview(){
