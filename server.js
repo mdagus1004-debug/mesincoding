@@ -1,5 +1,5 @@
 // M@vix Code V2 - server.js - Taruh di Render, 1 file saja
-// Semua cek bug + cacat logika + buat kode + perbaiki -> GROQ SEMUA
+// Semua cek bug + cacat logika + buat kode + perbaiki + JetBrains Mode -> GROQ SEMUA
 // Tidak ada lagi cek lokal pakai regex
 // Env di Render: GROQ_API_KEY, PORT
 const express = require("express");
@@ -71,6 +71,54 @@ Kalau ada kode, jelaskan baris per baris yang penting saja.`;
 Jawab: apakah hasil hitungannya benar untuk semua input? Coba pikirkan input aneh: 0, kosong, negatif, huruf, data besar.
 Kalau ada yang salah, kasih contoh input + hasil yang salah + hasil yang seharusnya. Bahasa Indonesia.`;
 
+  // ===== MODE JETBRAINS BARU =====
+  if(mode === "jetbrains") return `Kamu adalah JetBrains IDE. Analisis kode ini seperti JetBrains: teliti, to-the-point, tidak basa-basi.
+
+Jawab dengan format persis ini, Bahasa Indonesia sederhana:
+
+🔴 ERROR - baris berapa, kenapa error, cara perbaiki
+🟡 WARNING - variabel / fungsi tidak terpakai, ID HTML tidak ada, perbandingan salah, dll
+🧠 CACAT LOGIKA - jelaskan dengan contoh input yang bikin salah
+✏️ NAMA LEBIH JELAS - daftar variabel / fungsi yang namanya bingung + saran nama baru
+⚡ PERFORMA - yang bikin lambat
+✅ SUDAH BAGUS
+
+Di paling akhir, berikan versi kode yang sudah diperbaiki lengkap dalam 1 blok \`\`\` kode \`\`\`.
+Jangan potong kode. Jangan bilang sudah bagus kalau masih ada bug.`;
+
+  if(mode === "ganti-nama") return `Kamu M@vix, ahli refactor seperti JetBrains.
+Tugas kamu HANYA ganti nama yang diminta user di semua tempat yang benar.
+Jangan ubah logika lain, jangan ubah nama lain.
+Balas HANYA dengan 1 blok kode lengkap hasil refactor.
+Setelah kode, 1 baris: nama apa diganti jadi apa, di berapa tempat. Bahasa Indonesia.`;
+
+  if(mode === "buat-test") return `Kamu M@vix. Buatkan test otomatis untuk kode ini.
+Kalau JavaScript, buatkan fungsi test dengan console.assert yang jelas.
+Kalau HTML, buatkan checklist manual apa saja yang harus dicek + contoh input.
+Balas dengan 1 blok kode test + 2 baris cara jalaninnya. Bahasa Indonesia sederhana.`;
+
+  if(mode === "buat-dokumen") return `Kamu M@vix. Buatkan dokumentasi untuk kode ini.
+Format:
+# Judul Proyek
+## Cara Pakai
+## Fungsi Tiap Bagian
+## Cara Ubah / Tambah Fitur
+## Yang Harus Hati-hati
+Bahasa Indonesia sederhana, jangan ubah kodenya, jangan buat kode baru yang panjang.`;
+
+  if(mode === "cek-keamanan") return `Kamu M@vix, security checker seperti JetBrains.
+Cek kode ini:
+1. Apakah ada innerHTML dengan data user yang rawan XSS?
+2. Apakah ada eval, password, API key, token yang bocor di kode?
+3. Apakah ada fetch / link yang tidak aman (http, tanpa validasi)?
+4. Apakah ada data sensitif disimpan di localStorage tanpa disadari?
+Jawab dengan format:
+🔴 BAHAYA
+🟡 HATI-HATI
+✅ AMAN
+💡 CARA PERBAIKI (singkat)
+Bahasa Indonesia sederhana.`;
+
   return `Kamu M@vix, pembuat kode handal. Buatkan kode yang diminta sampai lengkap dan bisa langsung jalan.
 Jawab dengan 1 blok kode lengkap, lalu 2-3 baris penjelasan singkat bahasa Indonesia: cara pakai + apa yang dibuat.
 Jangan potong kode. Kalau panjang, tetap buat lengkap.`;
@@ -95,7 +143,7 @@ async function panggilGroq(mode, jenis, isi){
         { role: "user", content: isi }
       ],
       temperature: 0.2,
-      max_tokens: 4000
+      max_tokens: 6000
     })
   });
   let j = await r.json().catch(() => ({}));
@@ -103,9 +151,9 @@ async function panggilGroq(mode, jenis, isi){
   return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "Tidak ada jawaban dari Groq.";
 }
 
-app.get("/", (req, res) => { res.json({ ok: true, nama: "M@vix Code V2 - Full Groq", waktu: new Date().toISOString() }); });
+app.get("/", (req, res) => { res.json({ ok: true, nama: "M@vix Code V2 - Full Groq + JetBrains Mode", waktu: new Date().toISOString() }); });
 app.get("/tes", (req, res) => {
-  res.json({ teks: "✅ Server V2 Jalan.\nGroq: " + (GROQ_KEY ? "Terpasang ✅" : "Belum diisi ❌") + "\nModel:\n- Cepat: gpt-oss-120b\n- Bikin: kimi-k2\n- Pintar: nemotron-nano-9b\n- Gambar: llama-4-scout\n\nSemua cek bug + cacat logika dialihkan ke Groq. Tidak ada lagi cek lokal." });
+  res.json({ teks: "✅ Server V2 + JetBrains Jalan.\nGroq: " + (GROQ_KEY ? "Terpasang ✅" : "Belum diisi ❌") + "\nModel:\n- Cepat: gpt-oss-120b\n- Bikin: kimi-k2\n- Pintar: nemotron-nano-9b\n- Gambar: llama-4-scout\n\nMode baru:\n- jetbrains, ganti-nama, buat-test, buat-dokumen, cek-keamanan\n\nSemua cek dialihkan ke Groq." });
 });
 
 app.post("/ai", async (req, res) => {
@@ -118,7 +166,6 @@ app.post("/ai", async (req, res) => {
     let pertanyaan = b.pertanyaan || "";
     let target = b.targetBahasa || "";
 
-    // Gabung semua file jadi 1 konteks biar Groq bisa cek antar file
     let semuaFile = "";
     if(files.length){
       semuaFile = files.map(f => "\n\n===== FILE: " + f.nama + " =====\n" + (f.isi || "").slice(0, 6000)).join("");
@@ -135,8 +182,13 @@ app.post("/ai", async (req, res) => {
       isi = "Terjemahkan kode ini ke " + target + ":\n```\n" + kode + "\n```\n\nSemua file untuk konteks:\n" + semuaFile;
     } else if(mode === "jelaskan" || mode === "cek"){
       isi = "Pertanyaan user: " + pertanyaan + "\n\nKode yang lagi dibuka:\n```\n" + kode + "\n```\n\nSemua file:\n" + semuaFile;
+    } else if(mode === "jetbrains"){
+      isi = "Analisis seperti JetBrains, kode ini:\n\n===== FILE YANG DIBUKA =====\n```\n" + kode + "\n```\n\n===== SEMUA FILE DI PROYEK =====\n" + (semuaFile || "(tidak ada)") + "\n\nPermintaan user: " + pertanyaan;
+    } else if(mode === "ganti-nama"){
+      isi = "Refactor ganti nama, jangan ubah logika lain.\n\nPermintaan user: " + pertanyaan + "\n\nKode yang dibuka:\n```\n" + kode + "\n```\n\nSemua file:\n" + semuaFile;
+    } else if(mode === "buat-test" || mode === "buat-dokumen" || mode === "cek-keamanan"){
+      isi = "Permintaan user: " + pertanyaan + "\n\nKode yang dibuka:\n```\n" + kode + "\n```\n\nSemua file:\n" + semuaFile;
     } else {
-      // buat
       isi = "Buatkan: " + pertanyaan + "\n\nKode yang lagi dibuka (buat referensi, jangan rusak):\n```\n" + kode + "\n```\n\nSemua file di proyek:\n" + semuaFile;
     }
 
@@ -152,10 +204,9 @@ app.post("/jalankan", async (req, res) => {
     let b = req.body || {};
     let files = b.files || [];
     let semuaFile = files.map(f => "\n\n===== FILE: " + f.nama + " =====\n" + (f.isi || "").slice(0, 6000)).join("");
-    // Jalankan juga lewat Groq, biar konsisten: tidak ada cek lokal lagi
     let teks = await panggilGroq("cek-ai", "cepat", "Ini kode yang mau dijalankan. Cek apakah akan error saat dijalankan? Jelaskan errornya + cara perbaikinya. Jangan buat ulang semua kode.\n\n" + semuaFile);
     res.json({ teks: "☁️ CEK JALANKAN VIA GROQ:\n\n" + teks });
   } catch(e){ res.json({ teks: "❌ " + e.message }); }
 });
 
-app.listen(PORT, () => { console.log("M@vix V2 server jalan di port " + PORT); });
+app.listen(PORT, () => { console.log("M@vix V2 + JetBrains server jalan di port " + PORT); });
