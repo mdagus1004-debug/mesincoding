@@ -1,4 +1,4 @@
-// ===== M@VIX SERVER - FINAL: 1 RENDER, 1 ORANG, LEVEL 1-6 =====
+// ===== M@VIX SERVER - FINAL + FALLBACK GROQ -> OPENROUTER =====
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
@@ -9,8 +9,48 @@ app.use(cors());
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, '.')));
 
-const GROQ_KEY = process.env.GROQ_API_KEY;
-const MODEL = 'llama-3.3-70b-versatile';
+// ---------- AI PROVIDERS - URUTAN FALLBACK ----------
+const PROVIDERS = [
+  { nama: 'Groq - Llama 3.3 70B', url: 'https://api.groq.com/openai/v1/chat/completions', key: process.env.GROQ_API_KEY, model: 'llama-3.3-70b-versatile' },
+  { nama: 'OpenRouter - Nemotron 3 Ultra (free)', url: 'https://openrouter.ai/api/v1/chat/completions', key: process.env.OPENROUTER_API_KEY, model: 'nvidia/nemotron-3-ultra:free' },
+  { nama: 'OpenRouter - ERNIE 5.5 Flash (free)', url: 'https://openrouter.ai/api/v1/chat/completions', key: process.env.OPENROUTER_API_KEY, model: 'baidu/ernie-5.5-flash-preview:free' },
+];
+
+// Ambil limit ASLI dari header AI, jangan ngarang
+function ambilLimitAsli(headers) {
+  const get = (n) => headers.get(n);
+  const sisa = get('x-ratelimit-remaining-requests') || get('x-ratelimit-remaining') || get('x-ratelimit-remaining-request') || null;
+  const limit = get('x-ratelimit-limit-requests') || get('x-ratelimit-limit') || get('x-ratelimit-limit-request') || null;
+  const reset = get('x-ratelimit-reset-requests') || get('x-ratelimit-reset') || null;
+  return { sisa: sisa ? String(sisa) : null, limit: limit ? String(limit) : null, reset: reset ? String(reset) : null, sumber: sisa ? 'header AI' : null };
+}
+
+async function panggilAI(pesanSystem, pesanUser) {
+  let errorTerakhir = '';
+  for (let p of PROVIDERS) {
+    if (!p.key) { errorTerakhir = p.nama + ': API Key belum disetting di Render'; continue; }
+    try {
+      const res = await fetch(p.url, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + p.key, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://mesincoding.onrender.com', 'X-Title': 'Mavix Kill Bug' },
+        body: JSON.stringify({ model: p.model, messages: [{ role: 'system', content: pesanSystem }, { role: 'user', content: pesanUser }], temperature: 0.2 })
+      });
+      const data = await res.json().catch(() => ({}));
+      const limitHeader = ambilLimitAsli(res.headers);
+      if (!res.ok || data.error) {
+        errorTerakhir = p.nama + ': ' + (data.error?.message || data.error?.code || 'HTTP ' + res.status);
+        console.log('FALLBACK:', errorTerakhir);
+        continue; // LEMPAR KE AI BERIKUTNYA
+      }
+      const teks = data.choices?.[0]?.message?.content;
+      if (!teks) { errorTerakhir = p.nama + ': Bales kosong'; continue; }
+      let limitInfo = limitHeader;
+      if (data.usage) limitInfo = { ...limitHeader, usage_asli: { prompt_tokens: data.usage.prompt_tokens, completion_tokens: data.usage.completion_tokens, total_tokens: data.usage.total_tokens }, sumber: 'body usage + header AI' };
+      return { sukses: true, saran: teks, aiYangJawab: p.nama, model: p.model, limit: limitInfo };
+    } catch (e) { errorTerakhir = p.nama + ': ' + e.message; console.log('FALLBACK:', errorTerakhir); continue; }
+  }
+  return { sukses: false, saran: 'Semua AI gagal. Error terakhir: ' + errorTerakhir, aiYangJawab: 'Tidak ada AI yang berhasil', model: '-', limit: { sisa: null, limit: null, reset: null, sumber: null } };
+}
 
 // ---------- LAPIS 1: DETEKSI - URUTAN DIBENERIN ----------
 function deteksiBahasa(kode) {
@@ -272,26 +312,10 @@ async function cekLapis56(kode, bahasa) {
   return hasil;
 }
 
-// ---------- LAPIS 3: GROQ ----------
+// ---------- LAPIS 3: AI FALLBACK ----------
 async function cekLapis3(kode, bahasa, hasilL2) {
-  if (!GROQ_KEY) return { saran: 'Groq belum disetting, cek Lapis 2 aja dulu.', skor: 80 };
-  try {
-    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: MODEL,
-        messages: [
-          { role: 'system', content: `Kamu M@vix, senior dev. Bahasa: ${bahasa}. Hasil Lapis 2-4-5-6 (tool asli + AST + Data Flow + Simulasi): ${JSON.stringify(hasilL2)}. Tugasmu: JANGAN ulangi yang udah ditemuin. Cari bug logika yang gak bisa ditemuin tool. Kasih saran perbaikan + kode yang bener. Bahasa Indonesia santai.` },
-          { role: 'user', content: kode }
-        ],
-        temperature: 0.2
-      })
-    });
-    const data = await res.json();
-    const teks = data.choices?.[0]?.message?.content || 'Groq gak bales.';
-    return { saran: teks, skor: hasilL2.filter(h => h.level === 'error').length === 0 ? 90 : 60 };
-  } catch (e) { return { saran: 'Groq error: ' + e.message, skor: 70 }; }
+  const hasilAI = await panggilAI(`Kamu M@vix, senior dev. Bahasa: ${bahasa}. Hasil Lapis 2-4-5-6 (tool asli + AST + Data Flow + Simulasi): ${JSON.stringify(hasilL2)}. Tugasmu: JANGAN ulangi yang udah ditemuin. Cari bug logika yang gak bisa ditemuin tool. Kasih saran perbaikan + kode yang bener. Bahasa Indonesia santai.`, kode);
+  return { saran: hasilAI.saran, skor: hasilL2.filter(h => h.level === 'error').length === 0 ? 90 : 60, aiYangJawab: hasilAI.aiYangJawab, model: hasilAI.model, limit: hasilAI.limit, suksesAI: hasilAI.sukses };
 }
 
 // ---------- API ----------
@@ -316,16 +340,8 @@ app.post('/api/reset-index', (req, res) => {
 
 app.post('/api/chat', async (req, res) => {
   const { pesan } = req.body;
-  if (!GROQ_KEY) return res.json({ reply: 'Groq belum disetting di Render.' });
-  try {
-    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, messages: [{ role: 'system', content: 'Kamu M@vix, asisten coding. Bahasa Indonesia santai.' }, { role: 'user', content: pesan }], temperature: 0.3 })
-    });
-    const d = await r.json();
-    res.json({ reply: d.choices?.[0]?.message?.content || 'Gak bales.' });
-  } catch (e) { res.json({ reply: 'Error: ' + e.message }); }
+  const hasil = await panggilAI('Kamu M@vix, asisten coding. Bahasa Indonesia santai.', pesan);
+  res.json({ reply: hasil.saran, aiYangJawab: hasil.aiYangJawab, model: hasil.model, limit: hasil.limit });
 });
 
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
