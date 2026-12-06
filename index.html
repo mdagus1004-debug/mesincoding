@@ -27,6 +27,8 @@
   .rowBtn{display:flex;gap:8px}
   .rowBtn button{flex:1}
   #groqBox{white-space:pre-wrap;background:#171412;border:1px solid #3A332D;border-radius:10px;padding:12px;color:#E8E0D0;margin-top:10px}
+  .btnKecil{padding:5px 10px;border-radius:20px;border:1px solid #7A6A4F;background:#171412;color:#E8E0D0;font-size:11px;cursor:pointer;margin-top:4px}
+  .penjelasanBox{background:#1e2a1e;border:1px solid #2e7d32;border-radius:10px;padding:10px;margin-top:6px;white-space:pre-wrap;color:#E8E0D0}
 </style>
 </head>
 <body>
@@ -49,7 +51,6 @@
     <option value="json">JSON</option>
   </select>
 
-  <!-- GITHUB - PUBLIK + PRIVAT, 1 KOTAK AJA -->
   <div class="ghBox">
     <b style="color:#E8E0D0">🐙 Import Project dari GitHub</b>
     <p class="kecil" style="margin:4px 0">Publik: link aja cukup. Privat: link + token.</p>
@@ -79,10 +80,11 @@
   <textarea id="kode" placeholder="Tempel kode di sini, atau pilih file, atau scan QR, atau import dari GitHub..."></textarea>
 
   <div class="rowBtn">
-    <button class="cek" onclick="cekBug()">CEK BUG - LEVEL 1-6 + AI</button>
+    <button class="cek" onclick="cekFile()">🔍 TOMBOL 1: SCAN 1 FILE (Mesin + AI)</button>
+    <button class="pilih" onclick="cekProject()">📁 TOMBOL 2: SCAN 1 PROJECT (Mesin Saja)</button>
     <button class="pilih" onclick="resetIndex()" style="max-width:130px">Reset Index</button>
   </div>
-  <p class="kecil">Reset Index: pencet ini kalau ganti project, biar id/class dari project lama gak nyangkut dan gak bikin false alarm Cross-File.</p>
+  <p class="kecil">Tombol 1: Error singkat + Saran lengkap + tombol PENJELASAN per error. Tombol 2: Cuma list error mesin, tanpa AI biar gak jebol. Reset Index: pencet ini kalau ganti project, biar id/class dari project lama gak nyangkut dan gak bikin false alarm Cross-File.</p>
   <button class="fix" onclick="pakaiFix()" id="btnFix" style="display:none">PAKAI FIX</button>
 
   <div id="status">Siap. Pilih file / scan QR / tempel kode / import GitHub, tekan CEK BUG.</div>
@@ -90,7 +92,7 @@
   <div id="hasilBox" style="display:none">
     <h3>HASIL CEK - <span id="bahasaHasil"></span> | Skor: <span id="skorHasil"></span> | Total Mesin: <span id="totalMesin"></span></h3>
     <div id="hasilList"></div>
-    <h3>AI - SARAN SENIOR DEV (FALLBACK OTOMATIS)</h3>
+    <h3 id="judulAI">AI - SARAN SENIOR DEV (FALLBACK OTOMATIS)</h3>
     <div id="groqBox">Belum ada saran.</div>
   </div>
 </div>
@@ -101,6 +103,7 @@ let namaFileAktif = 'tanpa-nama';
 let html5Qr = null;
 let ghFiles = {};
 let ghRepoInfo = null;
+let mesinTerakhir = [];
 
 function bacaFile(e){
   let f = e.target.files[0];
@@ -229,13 +232,16 @@ async function resetIndex(){
   }catch(e){ document.getElementById('status').textContent = 'Gagal reset: ' + e.message; }
 }
 
-function renderHasilItem(h){
+function renderHasilItem(h, idx, showPenjelasan){
   let cls = h.level === 'error' ? 'itemErr' : h.level === 'warning' ? 'itemWarn' : h.level === 'info' ? 'itemInfo' : 'itemOk';
   let icon = h.level === 'error' ? '❌' : h.level === 'warning' ? '⚠️' : 'ℹ️';
-  return `<div class="${cls}">${icon} <b>[${h.mesin}]</b> Line ${h.line}: ${h.pesan}</div>`;
+  let fix = h.fix ? `<br>➡️ <b>${h.fix}</b>` : '';
+  let file = (h.file && h.file !== '-') ? `📄 ${h.file} | ` : '';
+  let btn = showPenjelasan ? `<br><button class="btnKecil" onclick="mintaPenjelasan(${idx},this)">📖 PENJELASAN</button><div class="penjelasanBox" style="display:none"></div>` : '';
+  return `<div class="${cls}">${icon} <b>[${h.mesin}]</b> ${file}Line ${h.line}: ${h.pesan}${fix}${btn}</div>`;
 }
 
-function grupHasil(lapis2){
+function grupHasil(lapis2, showPenjelasan){
   const groups = { 'L2 - AST + Tools Asli': [], 'L4 - Data Flow / Taint': [], 'L3 - Cross-File': [], 'L5-6 - Simulasi + Tes': [], 'Lainnya': [] };
   (lapis2||[]).forEach(h=>{
     if(h.mesin.includes('Data Flow')) groups['L4 - Data Flow / Taint'].push(h);
@@ -248,13 +254,24 @@ function grupHasil(lapis2){
   for(let key in groups){
     html += `<div class="hasilGrup"><h4>${key} (${groups[key].length})</h4>`;
     if(!groups[key].length) html += `<div class="itemOk">✅ Bersih, gak ada masalah di grup ini.</div>`;
-    else html += groups[key].map(renderHasilItem).join('');
+    else html += groups[key].map(h=>renderHasilItem(h, mesinTerakhir.indexOf(h), showPenjelasan)).join('');
     html += `</div>`;
   }
   return html;
 }
+function renderKelompok(kelompok, showPenjelasan){
+  if(!kelompok || !kelompok.length) return '<div class="itemOk">✅ Bersih</div>';
+  let html = '';
+  kelompok.forEach(g=>{
+    html += `<div class="hasilGrup"><h4>${g.jenis} - ${g.contoh} (x${g.total})</h4>`;
+    g.items.slice(0,5).forEach(h=>{ html += renderHasilItem(h, mesinTerakhir.indexOf(h), showPenjelasan); });
+    if(g.items.length > 5) html += `<div class="kecil">+ ${g.items.length-5} error sejenis lagi...</div>`;
+    html += `</div>`;
+  });
+  return html;
+}
 
-async function cekBug(){
+async function cekFile(){
   let kode = document.getElementById('kode').value;
   let bahasa = document.getElementById('bahasa').value;
   if(!kode.trim()){ alert('Kode masih kosong!'); return; }
@@ -263,17 +280,18 @@ async function cekBug(){
   document.getElementById('hasilList').innerHTML = 'Mengecek Level 1-6... Simulasi dibatasi 3 detik biar Render gak hang.';
   document.getElementById('groqBox').textContent = 'Nunggu AI... (Groq -> OpenRouter Nemotron -> OpenRouter ERNIE)';
   document.getElementById('btnFix').style.display='none';
+  document.getElementById('judulAI').textContent = 'AI - SARAN SENIOR DEV (FALLBACK OTOMATIS)';
   try{
-    let res = await fetch('/api/cek',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kode,bahasa})});
+    let res = await fetch('/api/cek-file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kode,bahasa,namaFile:namaFileAktif})});
     let data = await res.json();
     if(data.error){ document.getElementById('hasilList').innerHTML = data.error; return; }
+    mesinTerakhir = data.mesin || data.lapis2 || [];
     document.getElementById('bahasaHasil').textContent = data.bahasa || bahasa;
-    document.getElementById('skorHasil').textContent = data.lapis3?.skor ?? '-';
-    document.getElementById('totalMesin').textContent = data.totalMesin ?? (data.lapis2||[]).length;
-    document.getElementById('hasilList').innerHTML = grupHasil(data.lapis2);
-    // ===== TAMPIL AI MANA + LIMIT ASLI (BUKAN NGARANG) =====
-    let ai = data.lapis3?.aiYangJawab || 'Tidak ada AI yang berhasil';
-    let lim = data.lapis3?.limit;
+    document.getElementById('skorHasil').textContent = data.skor ?? data.lapis3?.skor ?? '-';
+    document.getElementById('totalMesin').textContent = data.totalMesin ?? mesinTerakhir.length;
+    document.getElementById('hasilList').innerHTML = renderKelompok(data.kelompok, true) + '<h4>Detail per Grup</h4>' + grupHasil(mesinTerakhir, true);
+    let ai = data.lapis3?.aiYangJawab || data.aiYangJawab || 'Tidak ada AI yang berhasil';
+    let lim = data.lapis3?.limit || data.limit;
     let limText = 'Limit: tidak dikasih info limit oleh provider (bukan ngarang)';
     if (lim && lim.sisa !== null && lim.sisa !== undefined) {
       limText = `Limit asli dari ${lim.sumber || 'header AI'}: sisa ${lim.sisa} / limit ${lim.limit || '?'}` + (lim.reset ? ` | reset: ${lim.reset}` : '');
@@ -281,13 +299,50 @@ async function cekBug(){
     if (lim && lim.usage_asli) {
       limText += ` | Token terpakai: ${lim.usage_asli.total_tokens} (prompt ${lim.usage_asli.prompt_tokens} + jawaban ${lim.usage_asli.completion_tokens})`;
     }
-    document.getElementById('groqBox').textContent = `🤖 Dijawab oleh: ${ai}\n📦 Model: ${data.lapis3?.model || '-'}\n📊 ${limText}\n\n${data.lapis3?.saran || 'Semua AI gagal.'}`;
+    document.getElementById('groqBox').textContent = `🤖 Dijawab oleh: ${ai}\n📦 Model: ${data.lapis3?.model || data.model || '-'}\n📊 ${limText}\n\n${data.lapis3?.saran || data.saranAI || 'Semua AI gagal.'}`;
     document.getElementById('status').textContent = 'Selesai - Level 1-6 + ' + ai;
     fixTerakhir = '';
   }catch(e){
     document.getElementById('hasilList').innerHTML = 'Gagal ke server: ' + e.message + ' - Cek server.js udah redeploy belum?';
   }
 }
+
+async function cekProject(){
+  if(!Object.keys(ghFiles).length){ alert('Import GitHub dulu, baru Scan Project.'); return; }
+  document.getElementById('status').textContent = 'Scan project (mesin saja)...';
+  document.getElementById('hasilBox').style.display='block';
+  document.getElementById('hasilList').innerHTML = 'Scan project...';
+  document.getElementById('judulAI').textContent = 'AI - TIDAK DIPAKAI DI TOMBOL 2';
+  document.getElementById('groqBox').textContent = 'Tombol 2 = Mesin saja. Tidak ada saran AI, tidak ada penjelasan.';
+  document.getElementById('btnFix').style.display='none';
+  let files = Object.keys(ghFiles).map(n=>({nama:n,kode:ghFiles[n]}));
+  try{
+    let res = await fetch('/api/cek-project',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({files})});
+    let data = await res.json();
+    mesinTerakhir = data.mesin || data.lapis2 || [];
+    document.getElementById('bahasaHasil').textContent = 'project';
+    document.getElementById('skorHasil').textContent = '-';
+    document.getElementById('totalMesin').textContent = data.totalMesin ?? mesinTerakhir.length;
+    document.getElementById('hasilList').innerHTML = renderKelompok(data.kelompok, false) + '<h4>Detail per Grup</h4>' + grupHasil(mesinTerakhir, false);
+    document.getElementById('status').textContent = 'Selesai - Tombol 2 (Mesin saja)';
+  }catch(e){ document.getElementById('hasilList').innerHTML = 'Gagal: ' + e.message; }
+}
+
+async function cekBug(){ return cekFile(); }
+
+async function mintaPenjelasan(idx, btn){
+  let h = mesinTerakhir[idx];
+  if(!h) return;
+  let box = btn.nextElementSibling;
+  box.style.display = 'block';
+  box.textContent = '⏳ Profesor lagi jelasin...';
+  try{
+    let r = await fetch('/api/jelaskan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({errorItem:h,kode:document.getElementById('kode').value,bahasa:document.getElementById('bahasa').value})});
+    let d = await r.json();
+    box.textContent = d.penjelasan;
+  }catch(e){ box.textContent = 'Gagal: ' + e.message; }
+}
+
 function pakaiFix(){
   if(!fixTerakhir) return;
   if(!confirm('Timpa kode dengan FIX AMAN?')) return;
