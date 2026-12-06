@@ -1,4 +1,4 @@
-/* M@vix Code V2 - style.css FULL: 3 Mode Mata + Auto Jam + HP + Laptop + Nomor Baris + Cari */
+/* M@vix Code V2 - style.css FULL: 3 Mode Mata + HP + Laptop + Nomor Baris Sinkron 22px + Cari */
 
 :root{
   --ungu:#8B7AB8; --ungu2:#A99AC8; --pink:#C8A2C8; --hijau:#86C99A; --biru:#8AB4F8;
@@ -29,16 +29,17 @@ body.light{
   padding:12px 14px;background:#FFFDF8; border-bottom:1px solid var(--border);
 }
 body.light .topbar{background:#FFFDF8}
-.logo{display:flex;align-items:center;gap:10px}
+.logo{display:flex;align-items:center;gap:10px;min-width:0}
 .logo-icon{
   width:44px;height:44px;border-radius:14px;display:grid;place-items:center;
-  font-weight:900;font-size:24px;color:white;cursor:pointer;
+  font-weight:900;font-size:24px;color:white;cursor:pointer;flex-shrink:0;
   background:#A99AC8; box-shadow:none;
 }
 .logo b{font-size:19px;line-height:1;color:#4A4238}
 .logo b span{color:#8B7AB8}
-.logo small{font-size:11px;color:#86C99A;font-weight:700}
-.top-aksi{display:flex;gap:8px}
+.logo small{font-size:11px;color:#86C99A;font-weight:700;display:block}
+#infoLimitGroq{font-size:10px;line-height:1.4;color:#8A7D6D;font-weight:600;white-space:pre-wrap}
+.top-aksi{display:flex;gap:8px;flex-shrink:0}
 .btn-icon{
   width:40px;height:40px;border-radius:12px;border:1px solid var(--border);
   background:#FFFFFF;color:var(--teks);font-size:18px;cursor:pointer;
@@ -87,12 +88,6 @@ body.light .editor-card{background:#FFFDF8;border-color:#EADFCB}
   border-bottom:1px solid var(--border);flex-wrap:wrap;
 }
 .editor-head span:last-child{color:#86C99A}
-#codeBos{
-  width:100%;height:340px;border:none;outline:none;resize:vertical;
-  background:#FFFDF8;color:#4A4238;font-family:'Consolas','Courier New',monospace;
-  font-size:16px;line-height:1.7;padding:16px;tab-size:2;
-}
-#codeBos::placeholder{color:#A99E8E;opacity:.7}
 #kotakSaran{
   display:none;background:#FFFDF8;border-top:1px solid #DDD6FE;
   max-height:180px;overflow:auto;
@@ -122,6 +117,7 @@ body.light .editor-card{background:#FFFDF8;border-color:#EADFCB}
 .btn-besar.hijau{background:#86C99A;color:#2F4A38}
 .btn-besar.ungu{background:#A99AC8;color:white}
 .btn-besar.pink{background:#C8A2C8;color:white}
+.btn-besar:disabled{opacity:.4;filter:grayscale(1)}
 .aksi-kecil{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .aksi-kecil button{
   padding:9px 11px;border-radius:999px;border:1px solid var(--border);
@@ -213,6 +209,7 @@ body.light .editor-card{background:#FFFDF8;border-color:#EADFCB}
 }
 body.light .output{background:#FFFDF8;color:#4A4238}
 .output pre{background:#FFF8EE;padding:10px;border-radius:10px;overflow-x:auto;border:1px solid var(--border)}
+.btn-lompat-baris{background:#A99AC8;color:#fff;border:none;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer}
 .hasil-aksi{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .hasil-aksi button{flex:1;background:#FFFFFF;color:var(--teks);border:1px solid var(--border)}
 .chat-cepat{display:flex;gap:8px;margin-top:12px}
@@ -252,11 +249,10 @@ body.light .output{background:#FFFDF8;color:#4A4238}
 .loading-card button{padding:10px 16px;border-radius:999px;border:none;background:#FCA5A5;color:white;font-weight:800;cursor:pointer}
 @media(min-width:768px){
   main{padding:0 20px}
-  #codeBos{height:420px;font-size:16px}
   .diskusi-box{height:500px}
 }
 
-/* ================= 3 MODE MATA - BENERAN BEDA ================= */
+/* ================= 3 MODE MATA ================= */
 body.mode-biasa{
   --bg:#FFF8EE; --bg2:#FFFDF8; --card:#FFFFFF; --card2:#FEF6E8;
   --teks:#4A4238; --teks2:#8A7D6D; --border:#EADFCB;
@@ -280,10 +276,6 @@ body.mode-seharian .file-list button.aktif,
 body.mode-seharian .model-btn.aktif,
 body.mode-seharian .mode-btn.aktif{
   background:#EDE9FE !important;color:#5B21B6 !important;border:1px solid #DDD6FE !important;
-}
-body.mode-seharian #codeBos{
-  background:#FBF6E9 !important; color:#2D2A26 !important;
-  font-size:16px !important; line-height:1.8 !important;
 }
 body.mode-seharian .editor-card, body.mode-seharian .panel-proyek,
 body.mode-seharian .panel-file, body.mode-seharian .preview-card,
@@ -316,7 +308,6 @@ body.mode-gelap-malam .model-btn.aktif,
 body.mode-gelap-malam .mode-btn.aktif{
   background:#3A2E4A !important;color:#D8CFFF !important;border:1px solid #5B4A7A !important;
 }
-body.mode-gelap-malam #codeBos{background:#1E1B16 !important; color:#E8E0D0 !important}
 body.mode-gelap-malam .editor-card, body.mode-gelap-malam .panel-proyek,
 body.mode-gelap-malam .panel-file, body.mode-gelap-malam .preview-card,
 body.mode-gelap-malam .diskusi-card, body.mode-gelap-malam .hasil-card,
@@ -369,9 +360,7 @@ body.mode-gelap-malam #preview{background:#FFFFFF !important; filter:brightness(
   #layarKode .editor-card{margin-top:0}
   #layarKode .aksi-utama{display:none}
   #layarKode .aksi-kecil{display:none}
-  #codeBos{height:100% !important; min-height:320px; flex:1; resize:none; font-size:15px}
   #layarKode .editor-card{flex:1; display:flex; flex-direction:column; min-height:0}
-  #layarKode .editor-card #codeBos{flex:1}
   #layarPreview{grid-area:kanan; display:flex !important; flex-direction:column}
   #layarPreview .preview-card{margin-top:0; flex:1; display:flex; flex-direction:column; min-height:0}
   #preview{flex:1; height:auto !important; min-height:0}
@@ -397,32 +386,36 @@ body.mode-gelap-malam #preview{background:#FFFFFF !important; filter:brightness(
   ::-webkit-scrollbar-track{background:transparent}
 }
 
-/* ============ NOMOR BARIS KAYAK GITHUB + MESIN PENCARI ============ */
+/* ============ NOMOR BARIS SINKRON - SATU NILAI SAJA: 22px ============ */
 .editor-wrap{
   display:flex; align-items:stretch;
   background:#FFFDF8; overflow:hidden;
 }
 .line-numbers{
   min-width:48px; max-width:60px;
-  padding:16px 8px 16px 10px;
+  padding:10px 8px 10px 10px;
   text-align:right;
   font-family:'Consolas','Courier New',monospace;
-  font-size:16px; line-height:1.7;
+  font-size:13px; line-height:22px;
   color:#A99E8E; background:#FEF6E8;
   border-right:1px solid #EADFCB;
   user-select:none; white-space:pre;
   overflow:hidden; flex-shrink:0;
 }
-.line-numbers .ln{ display:block; height:27.2px; line-height:27.2px; }
+.line-numbers .ln{ display:block; height:22px; line-height:22px; }
 .line-numbers .ln.aktif{ color:#5B21B6; font-weight:800; background:#EDE9FE; border-radius:6px; }
 .line-numbers .ln.ketemu{ background:#FEF08A !important; color:#713F12 !important; font-weight:800; border-radius:6px; }
 .line-numbers .ln.ketemu-aktif{ background:#FACC15 !important; color:#000 !important; font-weight:900; }
 .editor-wrap #codeBos{
   flex:1; width:auto; border:none; outline:none; resize:vertical;
   background:#FFFDF8; color:#4A4238;
-  padding:16px 16px 16px 12px;
-  white-space:pre; overflow:auto;
+  font-family:'Consolas','Courier New',monospace;
+  font-size:13px; line-height:22px;
+  padding:10px 16px 10px 12px;
+  white-space:pre; overflow:auto; tab-size:2;
+  height:340px;
 }
+#codeBos::placeholder{color:#A99E8E;opacity:.7}
 .cari-bar{
   display:flex; gap:8px; align-items:center;
   padding:8px 12px; background:#FEF6E8; border-bottom:1px solid #EADFCB;
@@ -453,27 +446,22 @@ body.mode-gelap-malam #preview{background:#FFFFFF !important; filter:brightness(
 }
 .cari-bawah button:active{ background:#EDE9FE; }
 #cariHasilBaris{ color:#8A7D6D; font-weight:600; font-size:12px; }
-/* Mode Seharian */
 body.mode-seharian .editor-wrap{ background:#FBF6E9 !important; }
 body.mode-seharian .line-numbers{ background:#F5EDD8 !important; color:#8A7D6D !important; border-color:#D8CDB5 !important; }
+body.mode-seharian .editor-wrap #codeBos{ background:#FBF6E9 !important; color:#2D2A26 !important; }
 body.mode-seharian .cari-bar, body.mode-seharian .editor-status, body.mode-seharian .cari-bawah{ background:#F5EDD8 !important; border-color:#D8CDB5 !important; }
 body.mode-seharian .cari-bar input{ background:#FBF6E9 !important; color:#2D2A26 !important; }
 body.mode-seharian .line-numbers .ln.ketemu{ background:#FEF08A !important; color:#713F12 !important; }
-/* Mode Gelap Malam */
 body.mode-gelap-malam .editor-wrap{ background:#1E1B16 !important; }
 body.mode-gelap-malam .line-numbers{ background:#2E2921 !important; color:#A99E8E !important; border-color:#3A342A !important; }
+body.mode-gelap-malam .editor-wrap #codeBos{ background:#1E1B16 !important; color:#E8E0D0 !important; }
 body.mode-gelap-malam .line-numbers .ln.aktif{ background:#3A2E4A !important; color:#D8CFFF !important; }
 body.mode-gelap-malam .cari-bar, body.mode-gelap-malam .editor-status, body.mode-gelap-malam .cari-bawah{ background:#2E2921 !important; border-color:#3A342A !important; }
 body.mode-gelap-malam .cari-bar input{ background:#26221C !important; color:#E8E0D0 !important; border-color:#3A342A !important; }
 body.mode-gelap-malam .cari-bar button, body.mode-gelap-malam .cari-bawah button{ background:#26221C !important; color:#D8CFFF !important; border-color:#3A342A !important; }
 body.mode-gelap-malam .line-numbers .ln.ketemu{ background:#854D0E !important; color:#FEF08A !important; }
 body.mode-gelap-malam .line-numbers .ln.ketemu-aktif{ background:#FACC15 !important; color:#000 !important; }
-/* Laptop - nomor baris ikut full */
 @media(min-width:1024px){
   .editor-wrap{ flex:1; min-height:0; }
   .editor-wrap #codeBos{ height:100% !important; min-height:320px; }
-  .line-numbers{ padding-top:16px; }
-}
-@media(min-width:768px){
-  .line-numbers, .editor-wrap #codeBos{ font-size:16px; line-height:1.7; }
 }
