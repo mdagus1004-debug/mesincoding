@@ -1,4 +1,5 @@
 // ===== M@VIX SERVER - FINAL 8 BAHASA KUNCI + 4 MESIN TAMBAHAN HEMAT RAM =====
+// Update: /api/cek-project sekarang ikut 4 mesin tambahan + ringkasan + nama file
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
@@ -77,17 +78,18 @@ function updateCrossIndex(kode, bahasa, namaFile = '') {
   if (bahasa === 'json') { try { Object.keys(JSON.parse(kode)).forEach(k => CROSS_INDEX.jsonKeys.add(k)); } catch {} }
   if (bahasa === 'wgsl') { [...kode.matchAll(/fn\s+(\w+)/g)].forEach(m => CROSS_INDEX.wgslFuncs.add(m[1])); }
 }
+// BARU: file tidak lagi '-', tapi 'cross-file' biar jelas ini error antar file
 function cekCrossFile() {
   const hasil = [];
-  const push = (mesin, level, pesan, file = '-', fix = null) => hasil.push({ mesin, level, pesan, line: 1, file, fix });
-  for (let id of CROSS_INDEX.jsGetIds) { if (CROSS_INDEX.htmlIds.size > 0 && !CROSS_INDEX.htmlIds.has(id)) { push('Cross-File Index (HTML-JS)', 'error', `getElementById('${id}') tapi id '${id}' gak ada di HTML manapun`, '-', `FIX: Tambah id="${id}" di HTML, atau ganti getElementById('${id}') jadi id yang ada.`); } }
+  const push = (mesin, level, pesan, file = 'cross-file', fix = null) => hasil.push({ mesin, level, pesan, line: 1, file, fix });
+  for (let id of CROSS_INDEX.jsGetIds) { if (CROSS_INDEX.htmlIds.size > 0 && !CROSS_INDEX.htmlIds.has(id)) { push('Cross-File Index (HTML-JS)', 'error', `getElementById('${id}') tapi id '${id}' gak ada di HTML manapun`, 'cross-file', `FIX: Tambah id="${id}" di HTML, atau ganti getElementById('${id}') jadi id yang ada.`); } }
   for (let s of CROSS_INDEX.jsQuerySel) {
     const nama = s.slice(1);
-    if (s.startsWith('.') && CROSS_INDEX.htmlClasses.size > 0 && !CROSS_INDEX.htmlClasses.has(nama)) push('Cross-File Index (JS-HTML)', 'error', `querySelector('${s}') tapi class '${nama}' gak ada di HTML`, '-', `FIX: Samakan nama class di HTML dengan querySelector('${s}').`);
-    if (s.startsWith('#') && CROSS_INDEX.htmlIds.size > 0 && !CROSS_INDEX.htmlIds.has(nama)) push('Cross-File Index (JS-HTML)', 'error', `querySelector('${s}') tapi id '${nama}' gak ada di HTML`, '-', `FIX: Tambah id="${nama}" di HTML.`);
+    if (s.startsWith('.') && CROSS_INDEX.htmlClasses.size > 0 && !CROSS_INDEX.htmlClasses.has(nama)) push('Cross-File Index (JS-HTML)', 'error', `querySelector('${s}') tapi class '${nama}' gak ada di HTML`, 'cross-file', `FIX: Samakan nama class di HTML dengan querySelector('${s}').`);
+    if (s.startsWith('#') && CROSS_INDEX.htmlIds.size > 0 && !CROSS_INDEX.htmlIds.has(nama)) push('Cross-File Index (JS-HTML)', 'error', `querySelector('${s}') tapi id '${nama}' gak ada di HTML`, 'cross-file', `FIX: Tambah id="${nama}" di HTML.`);
   }
-  for (let cls of CROSS_INDEX.cssClasses) { if (CROSS_INDEX.htmlClasses.size > 0 && !CROSS_INDEX.htmlClasses.has(cls)) { push('Cross-File Index (CSS-HTML)', 'warning', `Class .${cls} di CSS gak kepake di HTML manapun`, '-', `FIX: Hapus .${cls} di CSS, atau pakai class="${cls}" di HTML.`); } }
-  for (let id of CROSS_INDEX.cssIds) { if (CROSS_INDEX.htmlIds.size > 0 && !CROSS_INDEX.htmlIds.has(id)) push('Cross-File Index (CSS-HTML)', 'warning', `#${id} di CSS gak ada di HTML`, '-', `FIX: Hapus #${id} di CSS atau tambah id="${id}" di HTML.`); }
+  for (let cls of CROSS_INDEX.cssClasses) { if (CROSS_INDEX.htmlClasses.size > 0 && !CROSS_INDEX.htmlClasses.has(cls)) { push('Cross-File Index (CSS-HTML)', 'warning', `Class .${cls} di CSS gak kepake di HTML manapun`, 'cross-file', `FIX: Hapus .${cls} di CSS, atau pakai class="${cls}" di HTML.`); } }
+  for (let id of CROSS_INDEX.cssIds) { if (CROSS_INDEX.htmlIds.size > 0 && !CROSS_INDEX.htmlIds.has(id)) push('Cross-File Index (CSS-HTML)', 'warning', `#${id} di CSS gak ada di HTML`, 'cross-file', `FIX: Hapus #${id} di CSS atau tambah id="${id}" di HTML.`); }
   return hasil;
 }
 function kelompokkanError(list) {
@@ -291,15 +293,32 @@ app.post('/api/cek-file', async (req, res) => {
   }
   res.json({ bahasa: b, lapis2: mesin, mesin, kelompok, totalMesin: mesin.length, skor: mesin.filter(h => h.level === 'error').length === 0 ? 90 : 60, saranAI: ai.saran, ringkasan: kelompok.map(k=>`[${k.level}] ${k.jenis} x${k.total} - ${k.contoh}`).join('\n') || '✅ Bersih, 0 error mesin.', lapis3: { saran: ai.saran, skor: mesin.filter(h => h.level === 'error').length === 0 ? 90 : 60, aiYangJawab: ai.aiYangJawab, model: ai.model, limit: ai.limit, suksesAI: ai.sukses }, aiYangJawab: ai.aiYangJawab, model: ai.model, limit: ai.limit });
 });
-app.post('/api/cek-project', async (req, res) => {
+// BARU: cek-project sekarang lengkap - lapis2 + lapis4 + 4 mesin tambahan + cross-file + ringkasan + nama file
+async function handlerCekProject(req, res) {
   const { files } = req.body;
   if (!files || !files.length) return res.json({ error: 'Tidak ada file' });
   resetCrossIndex();
   let semua = [];
-  for (let f of files) { const b = deteksiBahasa(f.kode); updateCrossIndex(f.kode, b, f.nama); const m = await cekLapis2(f.kode, b, f.nama); semua.push(...m); }
+  // Tahap 1: kumpulin index dulu, biar cross-file tau semua id/class
+  for (let f of files) { const b = deteksiBahasa(f.kode || ''); updateCrossIndex(f.kode || '', b, f.nama); }
+  // Tahap 2: cek tiap file lengkap
+  for (let f of files) {
+    const b = deteksiBahasa(f.kode || '');
+    const m2 = await cekLapis2(f.kode || '', b, f.nama);
+    const m4 = cekLapis4(f.kode || '', b);
+    const mTambahan = [...cekBus(f.kode || '', b), ...cekLinterDalam(f.kode || '', b), ...cekKeamanan(f.kode || '', b), ...cekKecepatan(f.kode || '', b)];
+    // Kasih nama file ke mesin tambahan yang tadi file-nya '-'
+    mTambahan.forEach(x=>{ if(!x.file || x.file==='-') x.file = f.nama || '-'; });
+    m4.forEach(x=>{ if(!x.file || x.file==='-') x.file = f.nama || '-'; });
+    semua.push(...m2, ...m4, ...mTambahan);
+  }
   semua.push(...cekCrossFile());
-  res.json({ mesin: semua, lapis2: semua, kelompok: kelompokkanError(semua), totalMesin: semua.length, bahasa: 'project' });
-});
+  const kelompok = kelompokkanError(semua);
+  const ringkasan = kelompok.map(k=>`[${k.level}] ${k.jenis} x${k.total} - ${k.contoh} (file: ${k.items?.[0]?.file||'-'})`).join('\n') || '✅ Bersih, 0 error mesin.';
+  res.json({ mesin: semua, lapis2: semua, kelompok, totalMesin: semua.length, bahasa: 'project', ringkasan, files: files.map(f=>f.nama) });
+}
+app.post('/api/cek-project', handlerCekProject);
+app.post('/api/cek-folder', handlerCekProject);
 app.post('/api/jelaskan', async (req, res) => {
   const { errorItem, kode, bahasa } = req.body;
   const ai = await panggilAI(`Kamu profesor programming yang sabar, mengajar siswa pemula. Jelaskan SATU error ini dari dasar. Error: ${JSON.stringify(errorItem)} Bahasa: ${bahasa}`, kode || '');
