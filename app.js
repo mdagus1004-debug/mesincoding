@@ -9,6 +9,7 @@ let state = JSON.parse(localStorage.getItem("mavix_v2") || "null") || {
   proyekAktif: 0, fileAktif: 0,
   renderUrl: "https://code-5kb0.onrender.com",
   model: "cepat", modeDiskusi: "buat", tema: "gelap",
+  modeMata: "biasa",
   diskusi: []
 };
 function simpan(){ localStorage.setItem("mavix_v2", JSON.stringify(state)); }
@@ -22,6 +23,20 @@ function terapkanTema(){
   $("btnTema").textContent = state.tema === "terang" ? "☀️" : "🌙";
 }
 $("btnTema").onclick = () => { state.tema = state.tema === "terang" ? "gelap" : "terang"; terapkanTema(); simpan(); };
+
+// ---------- MODE SEHARIAN - MATA ADEM ----------
+function terapkanModeMata(){
+  const adem = state.modeMata === "adem";
+  document.body.classList.toggle("mode-seharian", adem);
+  const btn = $("btnMata");
+  if(btn) btn.textContent = adem ? "☀️" : "👁️";
+}
+if($("btnMata")){
+  $("btnMata").onclick = () => {
+    state.modeMata = state.modeMata === "adem" ? "biasa" : "adem";
+    terapkanModeMata(); simpan();
+  };
+}
 
 // ---------- TABS ----------
 document.querySelectorAll(".tab").forEach(btn => {
@@ -199,7 +214,6 @@ async function kirimKeGroq(mode, pertanyaan, kode, pakaiKeEditor = false){
     $("output").textContent = teks;
     $("waktuHasil").textContent = new Date().toLocaleTimeString("id-ID");
     if(pakaiKeEditor){
-      // Kalau Groq kirim kode, ambil blok kode pertama dan masukkan ke editor
       let m = teks.match(/```(?:\w+)?\n([\s\S]*?)```/);
       if(m){ $("codeBos").value = m[1].trim(); simpanDariEditor(); updateInfoBaris(); }
     }
@@ -235,10 +249,8 @@ function jalankanPreview(){
   let html = proyek().file.find(f => f.nama.toLowerCase().includes("html"))?.isi || "";
   let css = proyek().file.find(f => f.nama.endsWith(".css"))?.isi || "";
   let js = proyek().file.find(f => f.nama.endsWith(".js"))?.isi || "";
-  // Gabungkan CSS + JS ke HTML untuk preview
   if(html && css && !html.includes("<style")) html = html.replace("</head>", "<style>" + css + "</style></head>");
   if(html && js && !html.includes("<script") && !html.includes("app.js")) html = html.replace("</body>", "<script>" + js + "<\/script></body>");
-  // Tangkap error preview
   let pembungkus = "<script>window.onerror=function(m,s,l){parent.postMessage({type:'mavix-error',msg:m+' baris '+l},'*');};<\/script>";
   if(html) html = html.replace("<head>", "<head>" + pembungkus);
   $("preview").srcdoc = html || "<h3 style='font-family:sans-serif;padding:20px'>Belum ada index.html di proyek ini. Buat file index.html dulu.</h3>";
@@ -267,12 +279,10 @@ function renderDiskusi(){
   state.diskusi.forEach(d => {
     let div = document.createElement("div");
     div.className = "bubble" + (d.dari === "saya" ? " saya" : "");
-    // Tampilkan kode dengan blok pre
     let html = d.teks.replace(/```(?:\w+)?\n([\s\S]*?)```/g, (m, kode) => "<pre>" + kode.replace(/</g, "&lt;") + "</pre><button class='btn-pakai-kode' data-kode='" + encodeURIComponent(kode) + "'>⬇️ Pakai Kode Ini</button>");
     div.innerHTML = html.replace(/\n/g, "<br>");
     $("diskusiBox").appendChild(div);
   });
-  // Tombol pakai kode
   $("diskusiBox").querySelectorAll(".btn-pakai-kode").forEach(b => {
     b.onclick = () => { $("codeBos").value = decodeURIComponent(b.dataset.kode); simpanDariEditor(); updateInfoBaris(); pindahLayar("kode"); alert("Kode dimasukkan ke editor!"); };
   });
@@ -315,5 +325,5 @@ $("btnInstall").onclick = async () => {
 };
 
 // ---------- MULAI ----------
-terapkanTema(); renderProyekFile(); isiEditor(); renderDiskusi();
+terapkanTema(); terapkanModeMata(); renderProyekFile(); isiEditor(); renderDiskusi();
 if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(() => {}); }
