@@ -1,4 +1,6 @@
-// ===== M@VIX SERVER - FINAL FULL + 8 POINT, TANPA HAPUS FUNGSI =====
+// ===== M@VIX SERVER - FINAL 8 BAHASA KUNCI + 4 MESIN TAMBAHAN HEMAT RAM =====
+// Patokan: HTML, CSS, JS, TS, JSON, SVG, WASM, WebGPU+WGSL
+// 22 mesin -> disaring jadi 10 inti + 4 tambahan = 20 mesin, semua nyambung ke 8 bahasa
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
@@ -51,29 +53,35 @@ async function panggilAI(pesanSystem, pesanUser) {
   return { sukses: false, saran: 'Semua AI gagal. Error terakhir: ' + errorTerakhir, aiYangJawab: 'Tidak ada AI yang berhasil', model: '-', limit: { sisa: null, limit: null, reset: null, sumber: null } };
 }
 
-// ---------- LAPIS 1: DETEKSI ----------
+// ---------- LAPIS 1: DETEKSI - HANYA 8 BAHASA KUNCI ----------
 function deteksiBahasa(kode) {
   const k = kode.trim().toLowerCase();
+  const raw = kode.trim();
+  // WGSL / WebGPU
+  if (k.includes('@vertex') || k.includes('@fragment') || k.includes('fn main') && k.includes('@builtin')) return 'wgsl';
+  if (k.includes('webgpu') || k.includes('gpu.requestadapter') || k.includes('navigator.gpu')) return 'webgpu';
+  // SVG
+  if (k.includes('<svg') || (k.startsWith('<') && k.includes('<path') )) return 'svg';
+  // WASM - teks wat
+  if (k.startsWith('(module') || k.includes('(func') && k.includes('(module')) return 'wasm';
   if (k.startsWith('<') || k.includes('<!doctype') || k.includes('<html')) return 'html';
   if (k.startsWith('{') || k.startsWith('[')) {
     try { JSON.parse(kode); return 'json'; } catch {}
   }
-  if (k.includes('interface ') || k.includes(': string') || k.includes(': number') || k.includes(': boolean') || k.includes('type ') && k.includes(' = {')) return 'typescript';
-  if (k.includes('def ') && k.includes(':') && (k.includes('print(') || k.includes('import '))) return 'python';
-  if (k.includes('local ') && k.includes('end') && !k.includes('{')) return 'lua';
-  if (k.includes('select ') && k.includes('from ')) return 'sql';
+  if (k.includes('interface ') || k.includes(': string') || k.includes(': number') || k.includes(': boolean') || (k.includes('type ') && k.includes(' = {'))) return 'typescript';
   if (k.includes('{') && k.includes(':') && k.includes(';') && !k.includes('function') && !k.includes('const ') && !k.includes('let ')) return 'css';
   return 'javascript';
 }
 
-// ---------- CROSS-FILE INDEX - 8 HAL ----------
-let CROSS_INDEX = { htmlIds: new Set(), htmlClasses: new Set(), cssClasses: new Set(), cssIds: new Set(), jsGetIds: new Set(), jsQuerySel: new Set(), jsonKeys: new Set(), htmlSrcs: new Set(), jsFuncs: new Set(), jsCalls: new Set(), cssVars: new Set(), jsVars: new Set() };
+// ---------- CROSS-FILE INDEX - 8 BAHASA ----------
+let CROSS_INDEX = { htmlIds: new Set(), htmlClasses: new Set(), cssClasses: new Set(), cssIds: new Set(), jsGetIds: new Set(), jsQuerySel: new Set(), jsonKeys: new Set(), htmlSrcs: new Set(), jsFuncs: new Set(), jsCalls: new Set(), cssVars: new Set(), jsVars: new Set(), svgIds: new Set(), wgslFuncs: new Set() };
 function resetCrossIndex() {
-  CROSS_INDEX = { htmlIds: new Set(), htmlClasses: new Set(), cssClasses: new Set(), cssIds: new Set(), jsGetIds: new Set(), jsQuerySel: new Set(), jsonKeys: new Set(), htmlSrcs: new Set(), jsFuncs: new Set(), jsCalls: new Set(), cssVars: new Set(), jsVars: new Set() };
+  CROSS_INDEX = { htmlIds: new Set(), htmlClasses: new Set(), cssClasses: new Set(), cssIds: new Set(), jsGetIds: new Set(), jsQuerySel: new Set(), jsonKeys: new Set(), htmlSrcs: new Set(), jsFuncs: new Set(), jsCalls: new Set(), cssVars: new Set(), jsVars: new Set(), svgIds: new Set(), wgslFuncs: new Set() };
 }
 function updateCrossIndex(kode, bahasa, namaFile = '') {
-  if (bahasa === 'html') {
+  if (bahasa === 'html' || bahasa === 'svg') {
     [...kode.matchAll(/id="([^"]+)"/g)].forEach(m => CROSS_INDEX.htmlIds.add(m[1]));
+    if (bahasa === 'svg') [...kode.matchAll(/id="([^"]+)"/g)].forEach(m => CROSS_INDEX.svgIds.add(m[1]));
     [...kode.matchAll(/class="([^"]+)"/g)].forEach(m => m[1].split(/\s+/).forEach(c => CROSS_INDEX.htmlClasses.add(c)));
     [...kode.matchAll(/(?:src|href)="([^"]+)"/g)].forEach(m => CROSS_INDEX.htmlSrcs.add(m[1]));
   }
@@ -82,7 +90,7 @@ function updateCrossIndex(kode, bahasa, namaFile = '') {
     [...kode.matchAll(/#([a-zA-Z0-9_-]+)/g)].forEach(m => CROSS_INDEX.cssIds.add(m[1]));
     [...kode.matchAll(/--([a-zA-Z0-9_-]+)\s*:/g)].forEach(m => CROSS_INDEX.cssVars.add(m[1]));
   }
-  if (bahasa === 'javascript' || bahasa === 'typescript') {
+  if (bahasa === 'javascript' || bahasa === 'typescript' || bahasa === 'webgpu') {
     [...kode.matchAll(/getElementById\(['"]([^'"]+)['"]\)/g)].forEach(m => CROSS_INDEX.jsGetIds.add(m[1]));
     [...kode.matchAll(/querySelector\(['"]([.#][^'"]+)['"]\)/g)].forEach(m => CROSS_INDEX.jsQuerySel.add(m[1]));
     [...kode.matchAll(/function\s+(\w+)/g)].forEach(m => CROSS_INDEX.jsFuncs.add(m[1]));
@@ -91,6 +99,9 @@ function updateCrossIndex(kode, bahasa, namaFile = '') {
   }
   if (bahasa === 'json') {
     try { Object.keys(JSON.parse(kode)).forEach(k => CROSS_INDEX.jsonKeys.add(k)); } catch {}
+  }
+  if (bahasa === 'wgsl') {
+    [...kode.matchAll(/fn\s+(\w+)/g)].forEach(m => CROSS_INDEX.wgslFuncs.add(m[1]));
   }
 }
 function cekCrossFile() {
@@ -126,18 +137,18 @@ function kelompokkanError(list) {
   return Object.values(map).sort((a, b) => (b.level === 'error') - (a.level === 'error') || b.total - a.total);
 }
 
-// ---------- LAPIS 2: REAL + AST - LAZY LOAD ----------
+// ---------- LAPIS 2: REAL + AST - LAZY LOAD - HANYA 8 BAHASA ----------
 async function cekLapis2(kode, bahasa, namaFile = '') {
   const hasil = [];
   const lang = (bahasa || 'javascript').toLowerCase();
   const push = (mesin, level, pesan, line = 1, fix = null) => hasil.push({ mesin, level, pesan, line, file: namaFile || '-', fix });
   const load = async (nama) => { try { const m = await import(nama); return m.default || m; } catch { return null; } };
 
-  if (['javascript','js','typescript','ts'].includes(lang)) {
+  if (['javascript','js','typescript','ts','webgpu'].includes(lang)) {
     const acorn = await load('acorn');
     const walk = await load('acorn-walk');
     let ast = null;
-    if (acorn) {
+    if (acorn && lang !== 'webgpu') {
       try { ast = acorn.parse(kode, { ecmaVersion: 'latest', sourceType: 'module', locations: true, allowReturnOutsideFunction: true }); }
       catch (e) { push('Parser (Acorn - Asli)', 'error', `Syntax Error: ${e.message}`, e.loc?.line || 1, `FIX: Perbaiki baris ${e.loc?.line || 1} - cek kurung/koma/kutip yang gak ketutup.`); return hasil; }
     }
@@ -205,17 +216,22 @@ async function cekLapis2(kode, bahasa, namaFile = '') {
         diags.forEach(d => { if (d.file) push('Type Mismatch (TS Asli)', 'error', ts.flattenDiagnosticMessageText(d.messageText, ' '), ts.getLineAndCharacterOfPosition(d.file, d.start).line + 1); });
       } catch {}
     }
+    if (lang === 'webgpu' && !kode.includes('navigator.gpu') && !kode.includes('requestAdapter')) {
+      push('WebGPU Checker', 'warning', `Kode WebGPU tapi gak ada navigator.gpu / requestAdapter`, 1, 'FIX: Tambah const adapter = await navigator.gpu.requestAdapter();');
+    }
   }
 
-  if (lang === 'html') {
+  if (lang === 'html' || lang === 'svg') {
     try {
       const { HTMLHint } = await import('htmlhint');
       const msgs = HTMLHint.verify(kode, { 'tagname-lowercase': true, 'attr-lowercase': true, 'tag-pair': true, 'id-unique': true, 'attr-value-double-quotes': true });
-      msgs.forEach(m => push('HTMLHint (Asli)', m.type, m.message, m.line, `FIX: Perbaiki tag/atribut di baris ${m.line}.`));
+      msgs.forEach(m => push(lang === 'svg' ? 'SVG Checker (HTMLHint)' : 'HTMLHint (Asli)', m.type, m.message, m.line, `FIX: Perbaiki tag/atribut di baris ${m.line}.`));
     } catch {}
     const open = (kode.match(/<([a-z0-9]+)(?![^>]*\/>)/gi) || []).length;
     const close = (kode.match(/<\/[a-z0-9]+>/gi) || []).length;
-    if (open !== close) push('HTML Checker (Optimasi)', 'warning', `Tag buka ${open} tapi tag tutup ${close}, mungkin ada yang gak ketutup`, 1, 'FIX: Cek tag yang gak ketutup, samakan jumlah buka/tutup.');
+    if (open !== close) push(lang === 'svg' ? 'SVG Checker' : 'HTML Checker (Optimasi)', 'warning', `Tag buka ${open} tapi tag tutup ${close}, mungkin ada yang gak ketutup`, 1, 'FIX: Cek tag yang gak ketutup, samakan jumlah buka/tutup.');
+    if (lang === 'svg' && !kode.includes('viewBox') && !kode.includes('width')) push('SVG Checker', 'warning', `SVG tanpa viewBox / width, bisa gak kelihatan / kegedean`, 1, 'FIX: Tambah viewBox="0 0 100 100" di <svg>.');
+    if (lang === 'svg' && kode.includes('<path') && !kode.includes(' d=')) push('SVG Checker', 'error', `<path> tanpa atribut d=`, 1, 'FIX: Tambah d="M10 10 L90 90" di <path>.');
   }
 
   if (lang === 'css') {
@@ -233,29 +249,80 @@ async function cekLapis2(kode, bahasa, namaFile = '') {
     keys.forEach(k => { if (seenKeys.has(k)) push('JSON Checker', 'warning', `Key "${k}" duplikat di JSON`, 1, `FIX: Hapus salah satu key "${k}".`); seenKeys.add(k); });
   }
 
-  if (lang === 'lua') {
-    try { const luaparse = (await import('luaparse')).default; luaparse.parse(kode); }
-    catch (e) { push('Luaparse (Asli)', 'error', `Lua Syntax: ${e.message}`, e.line || 1, `FIX: Perbaiki Lua baris ${e.line || 1}, cek end / then / do.`); }
-    if (kode.includes('require(') && !kode.includes('.lua')) push('Cross-File Linker (Optimasi)', 'info', `Cek file require() beneran ada di folder yang sama`, 1, 'FIX: Pastikan file yang di-require ada di folder yang sama.');
+  if (lang === 'wgsl') {
+    if (!kode.includes('@vertex') && !kode.includes('@fragment') && !kode.includes('@compute')) push('WGSL Checker', 'warning', `WGSL tanpa @vertex / @fragment / @compute`, 1, 'FIX: Tambah @vertex atau @fragment di fn kamu.');
+    if (!kode.includes('fn ')) push('WGSL Checker', 'error', `WGSL tanpa fn`, 1, 'FIX: Tambah fn main(...) -> ...');
+    const openB = (kode.match(/\{/g) || []).length;
+    const closeB = (kode.match(/\}/g) || []).length;
+    if (openB !== closeB) push('WGSL Checker', 'error', `Kurung { } WGSL gak seimbang: buka ${openB} tutup ${closeB}`, 1, 'FIX: Samakan jumlah { dan }.');
   }
 
-  if (lang === 'sql') {
-    try { const { Parser } = await import('node-sql-parser'); new Parser().astify(kode); }
-    catch (e) { push('SQL Parser (Asli)', 'error', e.message, 1, 'FIX: Perbaiki sintaks SQL, cek SELECT / FROM / WHERE.'); }
-    if (/delete\s+from/i.test(kode) && !/where/i.test(kode)) push('Security Checker (SQL)', 'error', `DELETE tanpa WHERE akan hapus semua data!`, 1, 'FIX: Tambah WHERE, contoh: DELETE FROM tabel WHERE id = 1;');
-  }
-
-  if (lang === 'python') {
-    const lines = kode.split('\n');
-    const body = lines.filter(l => !l.trim().startsWith('import') && !l.trim().startsWith('from')).join('\n');
-    const imports = [...kode.matchAll(/^import\s+(\w+)|^from\s+(\w+)\s+import/mg)].map(m => m[1] || m[2]);
-    imports.forEach(n => { if (!body.includes(n)) push('Import Checker (Optimasi)', 'warning', `Import ${n} gak kepake`, 1, `FIX: Hapus import ${n} atau pakai ${n} di kode.`); });
-    if (/if\s+\w+\s*=\s*[^=]/.test(kode)) push('Logic Checker (Optimasi)', 'error', `Di Python, di dalam if harus pakai == bukan =`, 1, 'FIX: Ganti if x = 1 jadi if x == 1');
-    if (kode.includes('print(') && !kode.includes('def ')) push('File Name Checker', 'info', `File Python tanpa fungsi, pastikan namanya .py`, 1, null);
+  if (lang === 'wasm') {
+    if (!kode.includes('(module')) push('WASM Checker', 'error', `WAT tanpa (module`, 1, 'FIX: Bungkus dengan (module ... )');
+    if (kode.includes('(func') && !kode.includes('(export')) push('WASM Checker', 'warning', `WASM func tanpa export, gak bisa dipanggil dari JS`, 1, 'FIX: Tambah (export "nama" (func $nama))');
+    const openP = (kode.match(/\(/g) || []).length;
+    const closeP = (kode.match(/\)/g) || []).length;
+    if (openP !== closeP) push('WASM Checker', 'error', `Kurung ( ) WASM gak seimbang`, 1, 'FIX: Cek kurung yang gak ketutup.');
   }
 
   const seen = new Set();
   return hasil.filter(h => { const k = h.mesin + h.pesan + h.line; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+// ---------- 4 MESIN TAMBAHAN - TIDUR DULU, BANGUN KALAU DIPANGGIL (HEMAT RAM RENDER) ----------
+// Mesin ini TIDAK jalan otomatis di /api/cek, hanya di /api/cek-bus. Jadi RAM idle tetap ~120MB.
+function cekBus(kode, bahasa, files = []) {
+  const hasil = [];
+  const push = (mesin, level, pesan, line = 1, fix = null) => hasil.push({ mesin, level, pesan, line, file: '-', fix });
+  // Bus 1: JSON -> JS
+  if (bahasa === 'json') {
+    try { const j = JSON.parse(kode); if (Object.keys(j).length === 0) push('Bus Checker (JSON-JS)', 'warning', `JSON kosong, JS yang baca bakal dapet undefined`, 1, 'FIX: Isi JSON atau cek di JS pakai ?.'); } catch {}
+  }
+  // Bus 2: JS -> WebGPU / WGSL
+  if ((bahasa === 'javascript' || bahasa === 'webgpu') && kode.includes('WebGPU') && !kode.includes('WGSL') && !kode.includes('shader')) {
+    push('Bus Checker (JS-WebGPU)', 'warning', `JS manggil WebGPU tapi gak ada shader WGSL`, 1, 'FIX: Tambah shader WGSL di JS, contoh: const shader = device.createShaderModule({ code: wgslCode })');
+  }
+  // Bus 3: HTML -> SVG
+  if (bahasa === 'html' && kode.includes('<svg') && !kode.includes('</svg>')) push('Bus Checker (HTML-SVG)', 'error', `SVG di dalam HTML gak ketutup`, 1, 'FIX: Tutup dengan </svg>');
+  // Bus 4: JS -> WASM
+  if ((bahasa === 'javascript') && kode.includes('WebAssembly') && !kode.includes('instantiate')) {
+    push('Bus Checker (JS-WASM)', 'warning', `JS manggil WebAssembly tapi gak ada instantiate`, 1, 'FIX: Tambah await WebAssembly.instantiate(bytes, {})');
+  }
+  return hasil;
+}
+function cekLinterDalam(kode, bahasa) {
+  const hasil = [];
+  const push = (mesin, level, pesan, line = 1, fix = null) => hasil.push({ mesin, level, pesan, line, file: '-', fix });
+  const lines = kode.split('\n');
+  lines.forEach((line, idx) => {
+    const n = idx + 1;
+    if (bahasa === 'html' && line.includes('<div') && line.includes('<div') && !line.includes('class') && !line.includes('id')) push('Linter Dalam (HTML)', 'info', `div tanpa class/id di baris ${n}, susah di-style`, n, 'FIX: Tambah class="..." di div ini.');
+    if (bahasa === 'css' && line.includes('!important')) push('Linter Dalam (CSS)', 'warning', `!important di baris ${n}, bikin CSS susah di-override`, n, 'FIX: Hapus !important, pakai selector yang lebih spesifik.');
+    if ((bahasa === 'javascript' || bahasa === 'typescript') && line.includes('var ')) push('Linter Dalam (JS/TS)', 'warning', `Pakai var di baris ${n}, ganti let/const biar aman`, n, 'FIX: Ganti var jadi const / let.');
+    if (bahasa === 'json' && line.includes("'")) push('Linter Dalam (JSON)', 'error', `JSON pakai petik satu di baris ${n}, harus petik ganda`, n, 'FIX: Ganti \' jadi " di JSON.');
+    if (bahasa === 'svg' && line.includes('<text') && !line.includes('font-size')) push('Linter Dalam (SVG)', 'info', `<text> tanpa font-size di baris ${n}`, n, 'FIX: Tambah font-size="16" di <text>.');
+    if (bahasa === 'wgsl' && line.includes('var<') && !line.includes(';')) push('Linter Dalam (WGSL)', 'error', `WGSL var tanpa ; di baris ${n}`, n, 'FIX: Tambah ; di akhir baris.');
+  });
+  return hasil;
+}
+function cekKeamanan(kode, bahasa) {
+  const hasil = [];
+  const push = (mesin, level, pesan, line = 1, fix = null) => hasil.push({ mesin, level, pesan, line, file: '-', fix });
+  if (kode.includes('<script') && kode.includes('innerHTML') && bahasa === 'html') push('Keamanan (XSS)', 'error', `HTML + innerHTML rawan XSS`, 1, 'FIX: Pakai textContent, jangan innerHTML untuk data user.');
+  if (bahasa === 'json' && kode.includes('<script')) push('Keamanan (JSON Injection)', 'error', `JSON disusupi <script>, bisa XSS kalau langsung di-innerHTML`, 1, 'FIX: Bersihkan JSON, jangan render langsung ke innerHTML.');
+  if (kode.includes('eval(')) push('Keamanan (Eval)', 'error', `eval() ketemu, bahaya injection`, 1, 'FIX: Hapus eval(), ganti JSON.parse / fungsi biasa.');
+  if (kode.includes('document.write(')) push('Keamanan (document.write)', 'warning', `document.write rawan XSS & bikin halaman ke-reset`, 1, 'FIX: Ganti document.write jadi textContent.');
+  return hasil;
+}
+function cekKecepatan(kode, bahasa) {
+  const hasil = [];
+  const push = (mesin, level, pesan, line = 1, fix = null) => hasil.push({ mesin, level, pesan, line, file: '-', fix });
+  const sizeKB = Buffer.byteLength(kode, 'utf8') / 1024;
+  if (sizeKB > 100) push('Kecepatan (Size)', 'warning', `File ${bahasa} ${sizeKB.toFixed(1)} KB, kegedean, bikin web lemot`, 1, 'FIX: Pecah file atau minify, target < 100 KB.');
+  if (bahasa === 'css' && (kode.match(/@/g) || []).length > 20) push('Kecepatan (CSS)', 'info', `CSS banyak @, bisa bikin render lambat`, 1, 'FIX: Gabungkan media query yang sama.');
+  if (bahasa === 'svg' && sizeKB > 50) push('Kecepatan (SVG)', 'warning', `SVG ${sizeKB.toFixed(1)} KB kegedean`, 1, 'FIX: Optimasi SVG, hapus atribut yang gak kepake.');
+  if (bahasa === 'wgsl' && kode.split('\n').length > 500) push('Kecepatan (WGSL)', 'warning', `Shader WGSL ${kode.split('\n').length} baris, berat`, 1, 'FIX: Pecah shader jadi beberapa modul kecil.');
+  return hasil;
 }
 
 // ---------- LAPIS 4: DATA FLOW / TAINT ----------
@@ -342,6 +409,21 @@ async function cekLapis3(kode, bahasa, hasilL2) {
   const hasilAI = await panggilAI(`Kamu M@vix, senior dev. Bahasa: ${bahasa}. Hasil Lapis 2-4-5-6 (tool asli + AST + Data Flow + Simulasi): ${JSON.stringify(hasilL2)}. Tugasmu: JANGAN ulangi yang udah ditemuin. Cari bug logika yang gak bisa ditemuin tool. Kasih saran perbaikan + kode yang bener. Bahasa Indonesia santai.`, kode);
   return { saran: hasilAI.saran, skor: hasilL2.filter(h => h.level === 'error').length === 0 ? 90 : 60, aiYangJawab: hasilAI.aiYangJawab, model: hasilAI.model, limit: hasilAI.limit, suksesAI: hasilAI.sukses };
 }
+
+// ---------- API BARU: 4 MESIN TAMBAHAN + HEALTH ----------
+app.post('/api/cek-bus', async (req, res) => {
+  const { kode, bahasa } = req.body;
+  if (!kode) return res.json({ error: 'Kode kosong' });
+  const b = deteksiBahasa(kode);
+  // 4 mesin tambahan bangun di sini aja, habis itu tidur lagi (hemat RAM)
+  const hasil = [...cekBus(kode, b), ...cekLinterDalam(kode, b), ...cekKeamanan(kode, b), ...cekKecepatan(kode, b)];
+  res.json({ bahasa: b, mesinTambahan: hasil, totalMesinTambahan: hasil.length, kelompok: kelompokkanError(hasil) });
+});
+
+app.get('/api/health', (req, res) => {
+  const mem = process.memoryUsage();
+  res.json({ ok: true, patokan: ['html','css','javascript','typescript','json','svg','wasm','webgpu+wgsl'], ramMB: Math.round(mem.heapUsed / 1024 / 1024), ramTotalMB: Math.round(mem.rss / 1024 / 1024), mesin: '20 mesin - 8 bahasa kunci + 4 tambahan hemat RAM' });
+});
 
 // ---------- API BARU: TOMBOL 1 & 2 + PENJELASAN ----------
 app.post('/api/cek-file', async (req, res) => {
