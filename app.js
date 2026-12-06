@@ -1,4 +1,4 @@
-// M@vix Code V2 - app.js FINAL: 3 Mode Mata + Auto Jam + Anti 413 + Multi-File + Import GitHub + Token
+// M@vix Code V2 - app.js FINAL: 3 Mode Mata + Auto Jam + Anti 413 + Multi-File + Import GitHub + Token + Nomor Baris + Cari
 let $ = id => document.getElementById(id);
 let state = JSON.parse(localStorage.getItem("mavix_v2") || "null") || {
   proyek: [{ nama: "Proyek 1", file: [{ nama: "index.html", isi: "<!DOCTYPE html>\n<html>\n<head><title>Hai</title></head>\n<body>\n<h1 id=\"judul\">Halo M@vix</h1>\n<button onclick=\"ganti()\">Ganti</button>\n<script>\nfunction ganti(){ document.getElementById('judul').textContent = 'Berhasil!'; }\n</script>\n</body>\n</html>" }] }],
@@ -225,12 +225,142 @@ function buatTombolImportGitHub(){
 }
 
 // ---------- EDITOR ----------
-function isiEditor(){ if(!$("codeBos")) return; $("codeBos").value = fileAktif().isi || ""; updateInfoBaris(); }
+function isiEditor(){ if(!$("codeBos")) return; $("codeBos").value = fileAktif().isi || ""; updateInfoBaris(); updateNomorBaris(); }
 function simpanDariEditor(){ if(fileAktif() && $("codeBos")) fileAktif().isi = $("codeBos").value; simpan(); }
 function updateInfoBaris(){
   if(!$("codeBos") || !$("infoBaris")) return;
   let v = $("codeBos").value;
   $("infoBaris").textContent = v.split("\n").length + " baris • " + v.length + " karakter";
+  updateNomorBaris();
+}
+
+// ---------- NOMOR BARIS KAYAK GITHUB ----------
+function updateNomorBaris(){
+  let ta = $("codeBos"); let ln = $("lineNumbers");
+  if(!ta || !ln) return;
+  let lines = ta.value.split("\n").length;
+  let pos = ta.selectionStart || 0;
+  let barisKursor = ta.value.slice(0, pos).split("\n").length;
+  let kolom = pos - ta.value.lastIndexOf("\n", pos - 1);
+  let html = "";
+  for(let i=1; i<=lines; i++){
+    html += `<span class="ln${i===barisKursor?' aktif':''}">${i}</span>`;
+  }
+  // Simpan tanda ketemu sebelum dihapus
+  let ketemuSebelumnya = hasilCari.slice();
+  let aktifSebelumnya = indexCari >= 0 ? hasilCari[indexCari] : -1;
+  ln.innerHTML = html;
+  ln.scrollTop = ta.scrollTop;
+  if($("infoKolom")) $("infoKolom").textContent = "Baris " + barisKursor + ", Kolom " + kolom;
+  // Kembalikan tanda kuning kalau lagi cari
+  if(ketemuSebelumnya.length){
+    let semua = ln.querySelectorAll(".ln");
+    ketemuSebelumnya.forEach(no => { if(semua[no-1]) semua[no-1].classList.add("ketemu"); });
+    if(aktifSebelumnya > 0 && semua[aktifSebelumnya-1]) semua[aktifSebelumnya-1].classList.add("ketemu-aktif");
+  }
+}
+function lompatKeBaris(noBaris){
+  let ta = $("codeBos"); if(!ta) return;
+  let lines = ta.value.split("\n");
+  if(noBaris < 1) noBaris = 1;
+  if(noBaris > lines.length) noBaris = lines.length;
+  let pos = 0;
+  for(let i=0; i<noBaris-1; i++) pos += lines[i].length + 1;
+  ta.focus();
+  ta.setSelectionRange(pos, pos + lines[noBaris-1].length);
+  ta.scrollTop = (noBaris - 5) * 27.2;
+  updateNomorBaris();
+}
+
+// ---------- MESIN PENCARI PER BARIS ----------
+let hasilCari = [];
+let indexCari = -1;
+let kataCariTerakhir = "";
+function jalankanCari(){
+  let input = $("inputCari");
+  let kata = input ? input.value.trim() : "";
+  let ta = $("codeBos");
+  if(!ta) return;
+  hasilCari = []; indexCari = -1; kataCariTerakhir = kata;
+  if(!kata){
+    if($("cariInfo")) $("cariInfo").textContent = "0 / 0";
+    if($("cariHasilBaris")) $("cariHasilBaris").textContent = "—";
+    updateNomorBaris();
+    return;
+  }
+  let lines = ta.value.split("\n");
+  let kataBawah = kata.toLowerCase();
+  lines.forEach((line, i) => {
+    if(line.toLowerCase().includes(kataBawah)) hasilCari.push(i + 1);
+  });
+  if($("cariInfo")) $("cariInfo").textContent = hasilCari.length ? "1 / " + hasilCari.length : "0 / 0";
+  if($("cariHasilBaris")) $("cariHasilBaris").textContent = hasilCari.length ? "Ketemu di baris: " + hasilCari.join(", ") : "Tidak ketemu: " + kata;
+  if(hasilCari.length) lompatKeHasilCari(0);
+  else updateNomorBaris();
+}
+function lompatKeHasilCari(idx){
+  if(!hasilCari.length) return;
+  indexCari = ((idx % hasilCari.length) + hasilCari.length) % hasilCari.length;
+  let noBaris = hasilCari[indexCari];
+  let lines = $("codeBos").value.split("\n");
+  let pos = 0;
+  for(let i=0; i<noBaris-1; i++) pos += lines[i].length + 1;
+  let lineText = lines[noBaris-1] || "";
+  let startKata = lineText.toLowerCase().indexOf(kataCariTerakhir.toLowerCase());
+  if(startKata === -1) startKata = 0;
+  $("codeBos").focus();
+  $("codeBos").setSelectionRange(pos + startKata, pos + startKata + kataCariTerakhir.length);
+  $("codeBos").scrollTop = (noBaris - 5) * 27.2;
+  if($("cariInfo")) $("cariInfo").textContent = (indexCari+1) + " / " + hasilCari.length;
+  if($("cariHasilBaris")) $("cariHasilBaris").textContent = "Baris " + noBaris + " • " + lineText.trim().slice(0, 60);
+  updateNomorBaris();
+}
+function bukaCari(){
+  let bar = $("cariBar");
+  if(bar) bar.style.display = "flex";
+  let inp = $("inputCari");
+  if(inp){ inp.focus(); inp.select(); }
+}
+function tutupCari(){
+  let bar = $("cariBar");
+  if(bar) bar.style.display = "none";
+  hasilCari = []; indexCari = -1;
+  if($("cariHasilBaris")) $("cariHasilBaris").textContent = "—";
+  if($("cariInfo")) $("cariInfo").textContent = "0 / 0";
+  updateNomorBaris();
+  if($("codeBos")) $("codeBos").focus();
+}
+function cariDiSemuaFile(){
+  let kata = prompt("Cari di SEMUA file proyek ini:\nContoh: TablesDB / listLog / license.js", "TablesDB");
+  if(!kata) return;
+  let hasil = [];
+  proyek().file.forEach(f => {
+    (f.isi || "").split("\n").forEach((line, i) => {
+      if(line.toLowerCase().includes(kata.toLowerCase())){
+        hasil.push(f.nama + " : baris " + (i+1) + " → " + line.trim().slice(0, 70));
+      }
+    });
+  });
+  if(!hasil.length) return alert("Tidak ketemu '" + kata + "' di proyek ini.");
+  let pilih = prompt("Ketemu " + hasil.length + ":\n\n" + hasil.slice(0, 20).join("\n") + "\n\nKetik nama file yang mau dibuka (contoh: bos.js):", hasil[0].split(" : ")[0]);
+  if(!pilih) return;
+  let idx = proyek().file.findIndex(f => f.nama === pilih);
+  if(idx === -1) return alert("File tidak ketemu: " + pilih);
+  simpanDariEditor(); state.fileAktif = idx; simpan(); renderProyekFile(); isiEditor();
+  setTimeout(() => { if($("inputCari")) $("inputCari").value = kata; bukaCari(); jalankanCari(); }, 200);
+}
+function gantiSemuaDiFile(){
+  let lama = prompt("Ganti kata apa? Contoh: TablesDB", $("inputCari") ? $("inputCari").value : "");
+  if(!lama) return;
+  let baru = prompt("Ganti jadi apa? Contoh: Databases", "");
+  if(baru === null) return;
+  let isi = $("codeBos").value;
+  let jumlah = isi.split(lama).length - 1;
+  if(!jumlah) return alert("Tidak ketemu '" + lama + "' di file ini.");
+  if(!confirm("Ganti " + jumlah + " tempat:\n'" + lama + "' → '" + baru + "'\n\nLanjut?")) return;
+  $("codeBos").value = isi.split(lama).join(baru);
+  simpanDariEditor(); updateInfoBaris(); updateNomorBaris();
+  alert("✅ Berhasil ganti " + jumlah + " tempat!");
 }
 if($("codeBos")){
   $("codeBos").addEventListener("input", () => {
@@ -238,11 +368,38 @@ if($("codeBos")){
     if($("infoKetik")) $("infoKetik").textContent = "Mengetik..."; simpanDariEditor(); updateInfoBaris();
     clearTimeout(window._tKetik); window._tKetik = setTimeout(() => { if($("infoKetik")) $("infoKetik").textContent = "Tersimpan ✓"; }, 800);
   });
+  $("codeBos").addEventListener("scroll", () => {
+    let ln = $("lineNumbers");
+    if(ln) ln.scrollTop = $("codeBos").scrollTop;
+  });
+  $("codeBos").addEventListener("keyup", updateNomorBaris);
+  $("codeBos").addEventListener("click", updateNomorBaris);
   $("codeBos").addEventListener("keydown", e => {
-    if(e.key === "Tab"){ e.preventDefault(); let s = e.target.selectionStart; e.target.value = e.target.value.slice(0, s) + "  " + e.target.value.slice(e.target.selectionEnd); e.target.selectionStart = e.target.selectionEnd = s + 2; }
+    if(e.key === "Tab"){ e.preventDefault(); let s = e.target.selectionStart; e.target.value = e.target.value.slice(0, s) + "  " + e.target.value.slice(e.target.selectionEnd); e.target.selectionStart = e.target.selectionEnd = s + 2; updateNomorBaris(); }
     if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s"){ e.preventDefault(); simpanDariEditor(); if($("infoKetik")) $("infoKetik").textContent = "Tersimpan ✓"; }
+    if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f"){ e.preventDefault(); bukaCari(); }
+    if(e.key === "Escape" && $("cariBar") && $("cariBar").style.display === "flex"){ tutupCari(); }
   });
 }
+if($("inputCari")){
+  $("inputCari").addEventListener("input", jalankanCari);
+  $("inputCari").addEventListener("keydown", e => {
+    if(e.key === "Enter"){ e.preventDefault(); lompatKeHasilCari(indexCari + 1); }
+    if(e.key === "Escape"){ tutupCari(); }
+  });
+}
+if($("btnCariBawah")) $("btnCariBawah").onclick = () => lompatKeHasilCari(indexCari + 1);
+if($("btnCariAtas")) $("btnCariAtas").onclick = () => lompatKeHasilCari(indexCari - 1);
+if($("btnBukaCari")) $("btnBukaCari").onclick = bukaCari;
+if($("btnCariTutup")) $("btnCariTutup").onclick = tutupCari;
+if($("btnLompatBaris")) $("btnLompatBaris").onclick = () => {
+  let total = $("codeBos").value.split("\n").length;
+  let n = prompt("Lompat ke baris berapa? (1 - " + total + ")", "1");
+  if(!n) return;
+  n = parseInt(n);
+  if(isNaN(n) || n < 1 || n > total) return alert("Baris tidak ada!");
+  lompatKeBaris(n);
+};
 document.querySelectorAll("#barSimbol button").forEach(b => {
   b.onclick = () => {
     let t = $("codeBos"), s = t.selectionStart, sisip = b.dataset.sisip;
@@ -319,7 +476,6 @@ async function kirimKeGroq(mode, pertanyaan, kode, pakaiKeEditor = false){
   simpanDariEditor();
   let url = (state.renderUrl || "").replace(/\/$/, "");
   if(!url) return alert("Isi dulu URL Render di Pengaturan!");
-  // Anti 413 kedua: potong kode di sini juga sebelum kirim
   if(kode && kode.length > 20000) kode = kode.slice(0, 20000) + "\n... [DIPOTONG ANTI 413]";
   sedangAI = true; tampilLoading("Groq sedang cek bug + logika...");
   controllerAI = new AbortController();
@@ -514,3 +670,4 @@ renderProyekFile(); isiEditor(); renderDiskusi();
 daftarServiceWorker();
 buatTombolUpdate();
 buatTombolImportGitHub();
+setTimeout(updateNomorBaris, 300);
