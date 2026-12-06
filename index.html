@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>M@vix Kill bug</title>
+<title>M@vix Kill Bug - Level 1-6</title>
 <link rel="stylesheet" href="./style.css">
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
@@ -12,12 +12,28 @@
   .ghBox button{width:100%;padding:12px;border:0;border-radius:10px;font-weight:700;cursor:pointer;margin-top:6px}
   #listGithub button{display:block;width:100%;text-align:left;background:#2A2521;color:#E8E0D0;border:0;padding:10px;border-radius:10px;margin:4px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #listGithub button.aktif{background:#7A6A4F;color:#fff;font-weight:700}
+  .levelBadge{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .levelBadge span{background:#171412;border:1px solid #3A332D;color:#E8E0D0;padding:5px 9px;border-radius:20px;font-size:11px}
+  .levelBadge span.ok{background:#1e3a2a;border-color:#2e7d32}
+  .hasilGrup{margin:10px 0;padding:10px;background:#171412;border-radius:10px;border:1px solid #3A332D}
+  .hasilGrup h4{margin:0 0 6px 0;color:#E8E0D0}
+  .itemErr{color:#ff8a80;border-left:3px solid #ff5252;padding:4px 8px;margin:4px 0;background:#2a1a1a}
+  .itemWarn{color:#ffd54f;border-left:3px solid #ffca28;padding:4px 8px;margin:4px 0;background:#2a241a}
+  .itemInfo{color:#81d4fa;border-left:3px solid #29b6f6;padding:4px 8px;margin:4px 0;background:#1a242a}
+  .itemOk{color:#a5d6a7;border-left:3px solid #66bb6a;padding:4px 8px;margin:4px 0;background:#1a2a1a}
+  .rowBtn{display:flex;gap:8px}
+  .rowBtn button{flex:1}
+  #groqBox{white-space:pre-wrap;background:#171412;border:1px solid #3A332D;border-radius:10px;padding:12px;color:#E8E0D0;margin-top:10px}
 </style>
 </head>
 <body>
-<header><b>M@vix - Cek Error</b><span>21 MESIN</span></header>
+<header><b>M@vix - Cek Error</b><span>LEVEL 1-6</span></header>
 
 <div class="wrap">
+  <div class="levelBadge">
+    <span class="ok">L1 Deteksi</span><span class="ok">L2 AST + Tools</span><span class="ok">L3 Cross-File</span><span class="ok">L4 Data Flow</span><span class="ok">L5 Simulasi</span><span class="ok">L6 Tes Otomatis</span>
+  </div>
+
   <label> Bahasa </label>
   <select id="bahasa">
     <option value="javascript">JavaScript</option>
@@ -59,14 +75,20 @@
   <label> Kode </label>
   <textarea id="kode" placeholder="Tempel kode di sini, atau pilih file, atau scan QR, atau import dari GitHub..."></textarea>
 
-  <button class="cek" onclick="cekBug()">CEK BUG - 21 MESIN + GROQ</button>
+  <div class="rowBtn">
+    <button class="cek" onclick="cekBug()">CEK BUG - LEVEL 1-6 + GROQ</button>
+    <button class="pilih" onclick="resetIndex()" style="max-width:130px">Reset Index</button>
+  </div>
+  <p class="kecil">Reset Index: pencet ini kalau ganti project, biar id/class dari project lama gak nyangkut dan gak bikin false alarm Cross-File.</p>
   <button class="fix" onclick="pakaiFix()" id="btnFix" style="display:none">PAKAI FIX</button>
 
   <div id="status">Siap. Pilih file / scan QR / tempel kode / import GitHub, tekan CEK BUG.</div>
 
   <div id="hasilBox" style="display:none">
-    <h3>HASIL CEK</h3>
-    <pre id="hasil"></pre>
+    <h3>HASIL CEK - <span id="bahasaHasil"></span> | Skor: <span id="skorHasil"></span> | Total Mesin: <span id="totalMesin"></span></h3>
+    <div id="hasilList"></div>
+    <h3>GROQ - SARAN SENIOR DEV</h3>
+    <div id="groqBox">Belum ada saran.</div>
   </div>
 </div>
 
@@ -74,7 +96,7 @@
 let fixTerakhir = '';
 let namaFileAktif = 'tanpa-nama';
 let html5Qr = null;
-let ghFiles = {}; // nama file -> isi, biar bisa ditekan satu-satu
+let ghFiles = {};
 let ghRepoInfo = null;
 
 function bacaFile(e){
@@ -101,7 +123,6 @@ function tebakBahasaDariNama(nama){
   else if(n.endsWith('.js')) sel.value='javascript';
 }
 
-// KAMERA SCAN QR - ngambil file dari QR
 function bukaKamera(){
   document.getElementById('kameraBox').style.display='block';
   document.getElementById('status').textContent='Kamera nyala, arahkan ke QR...';
@@ -124,10 +145,8 @@ function tutupKamera(){
   if(html5Qr){ html5Qr.stop().then(()=>html5Qr.clear()).catch(()=>{}); html5Qr=null; }
 }
 
-// ===== GITHUB - PUBLIK + PRIVAT =====
 function parseRepoUrl(url){
   url = url.trim().replace(/\/$/,'');
-  // terima: https://github.com/owner/repo , github.com/owner/repo , owner/repo
   url = url.replace(/^https?:\/\//,'').replace(/^github\.com\//,'');
   let parts = url.split('/').filter(Boolean);
   if(parts.length < 2) return null;
@@ -142,54 +161,35 @@ async function importGithub(){
   if(!parsed){ alert('Link repo-nya salah. Contoh: https://github.com/nama-kamu/project-ku'); return; }
   let headers = { 'Accept': 'application/vnd.github+json' };
   if(token) headers['Authorization'] = 'Bearer ' + token;
-
   st.textContent = '⏳ Ngambil daftar file dari GitHub... ' + parsed.owner + '/' + parsed.repo + (token ? ' (mode Privat - pakai token)' : ' (mode Publik)');
   ghFiles = {};
   ghRepoInfo = parsed;
-
   try{
-    // 1. Cari branch default-nya apa (main / master / dll) - biar gak salah
     let resRepo = await fetch('https://api.github.com/repos/' + parsed.owner + '/' + parsed.repo, { headers });
     if(resRepo.status === 404){ st.textContent = '❌ Repo gak ketemu. Cek link-nya, atau kalau privat, token-nya belum diisi / token-nya salah.'; return; }
     if(resRepo.status === 401){ st.textContent = '❌ Token salah / kadaluarsa. Coba bikin token baru.'; return; }
     if(!resRepo.ok){ st.textContent = '❌ GitHub error: ' + resRepo.status; return; }
     let info = await resRepo.json();
     let branch = info.default_branch || 'main';
-
-    // 2. Ambil semua file sekaligus (recursive tree)
     let resTree = await fetch('https://api.github.com/repos/' + parsed.owner + '/' + parsed.repo + '/git/trees/' + branch + '?recursive=1', { headers });
     let treeData = await resTree.json();
     if(!treeData.tree){ st.textContent = '❌ Gagal ambil file: ' + (treeData.message || 'repo kosong?'); return; }
-
-    // Filter: cuma file kode, skip file gede & file sampah biar gak berat
     let semua = treeData.tree.filter(t => t.type === 'blob');
     let yangDiambil = semua.filter(t => {
       let n = t.path.toLowerCase();
-      if(t.size && t.size > 200000) return false; // skip >200KB
+      if(t.size && t.size > 200000) return false;
       if(n.includes('node_modules/') || n.includes('.git/') || n.endsWith('.png') || n.endsWith('.jpg') || n.endsWith('.jpeg') || n.endsWith('.mp3') || n.endsWith('.mp4') || n.endsWith('.zip')) return false;
       return true;
     });
-
     st.textContent = '⏳ Download ' + yangDiambil.length + ' file... (dari total ' + semua.length + ')';
-    
-    // 3. Download satu-satu pakai raw.githubusercontent - paling ringan, gak kena limit API
     for(let item of yangDiambil){
       try{
         let rawUrl = 'https://raw.githubusercontent.com/' + parsed.owner + '/' + parsed.repo + '/' + branch + '/' + item.path;
-        let r;
-        if(token){
-          // Kalau privat, raw harus pakai token juga
-          r = await fetch(rawUrl, { headers: { 'Authorization': 'Bearer ' + token } });
-        } else {
-          r = await fetch(rawUrl);
-        }
+        let r = token ? await fetch(rawUrl, { headers: { 'Authorization': 'Bearer ' + token } }) : await fetch(rawUrl);
         if(r.ok) ghFiles[item.path] = await r.text();
       }catch(e){}
     }
-
     if(!Object.keys(ghFiles).length){ st.textContent = '❌ Gak ada file yang keambil. Repo-nya kosong?'; return; }
-
-    // 4. Tampilin list, semua bisa ditekan
     let listEl = document.getElementById('listGithub');
     listEl.innerHTML = '<b>📁 ' + parsed.repo + ' - ' + Object.keys(ghFiles).length + ' file - Tekan buat buka:</b>';
     for(let nama in ghFiles){
@@ -207,7 +207,6 @@ async function importGithub(){
       listEl.appendChild(b);
     }
     st.textContent = '✅ Berhasil! ' + Object.keys(ghFiles).length + ' file masuk dari GitHub.';
-    // Otomatis buka index.html duluan kalau ada
     let indexNama = Object.keys(ghFiles).find(n=>n==='index.html' || n.endsWith('/index.html')) || Object.keys(ghFiles)[0];
     if(indexNama){
       namaFileAktif = indexNama;
@@ -217,33 +216,64 @@ async function importGithub(){
       let btns = document.querySelectorAll('#listGithub button');
       btns.forEach(b=>{ if(b.textContent.includes(indexNama)) b.classList.add('aktif'); });
     }
-  }catch(e){
-    st.textContent = '❌ Gagal: ' + e.message;
-  }
+  }catch(e){ st.textContent = '❌ Gagal: ' + e.message; }
 }
 
-function petaLapis1(kode){
-  let baris = kode.split('\n').length;
-  return 'Baris:'+baris+' | File:'+namaFileAktif;
+async function resetIndex(){
+  try{
+    await fetch('/api/reset-index',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    document.getElementById('status').textContent = 'Index direset. Siap cek project baru.';
+  }catch(e){ document.getElementById('status').textContent = 'Gagal reset: ' + e.message; }
+}
+
+function renderHasilItem(h){
+  let cls = h.level === 'error' ? 'itemErr' : h.level === 'warning' ? 'itemWarn' : h.level === 'info' ? 'itemInfo' : 'itemOk';
+  let icon = h.level === 'error' ? '❌' : h.level === 'warning' ? '⚠️' : 'ℹ️';
+  return `<div class="${cls}">${icon} <b>[${h.mesin}]</b> Line ${h.line}: ${h.pesan}</div>`;
+}
+
+function grupHasil(lapis2){
+  const groups = { 'L2 - AST + Tools Asli': [], 'L4 - Data Flow / Taint': [], 'L3 - Cross-File': [], 'L5-6 - Simulasi + Tes': [], 'Lainnya': [] };
+  (lapis2||[]).forEach(h=>{
+    if(h.mesin.includes('Data Flow')) groups['L4 - Data Flow / Taint'].push(h);
+    else if(h.mesin.includes('Cross-File')) groups['L3 - Cross-File'].push(h);
+    else if(h.mesin.includes('Simulasi') || h.mesin.includes('Tes Otomatis')) groups['L5-6 - Simulasi + Tes'].push(h);
+    else if(h.mesin.includes('JSON Checker') || h.mesin.includes('Cross-File Linker')) groups['L3 - Cross-File'].push(h);
+    else groups['L2 - AST + Tools Asli'].push(h);
+  });
+  let html = '';
+  for(let key in groups){
+    html += `<div class="hasilGrup"><h4>${key} (${groups[key].length})</h4>`;
+    if(!groups[key].length) html += `<div class="itemOk">✅ Bersih, gak ada masalah di grup ini.</div>`;
+    else html += groups[key].map(renderHasilItem).join('');
+    html += `</div>`;
+  }
+  return html;
 }
 
 async function cekBug(){
   let kode = document.getElementById('kode').value;
   let bahasa = document.getElementById('bahasa').value;
   if(!kode.trim()){ alert('Kode masih kosong!'); return; }
-  document.getElementById('status').textContent = 'Mengecek... Lapis 1 HP, Lapis 2 21 Mesin, Lapis 3 Groq...';
+  document.getElementById('status').textContent = 'Mengecek... Level 1-6 + Groq, tunggu 3-10 detik...';
   document.getElementById('hasilBox').style.display='block';
-  document.getElementById('hasil').textContent = 'Mengecek 21 mesin...';
+  document.getElementById('hasilList').innerHTML = 'Mengecek Level 1-6... Simulasi dibatasi 3 detik biar Render gak hang.';
+  document.getElementById('groqBox').textContent = 'Nunggu Groq...';
   document.getElementById('btnFix').style.display='none';
   try{
-    let res = await fetch('/cek-bug',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kode,bahasa,namaFile:namaFileAktif,petaLapis1:petaLapis1(kode)})});
+    // PENTING: endpoint baru /api/cek, bukan /cek-bug lagi
+    let res = await fetch('/api/cek',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kode,bahasa})});
     let data = await res.json();
-    document.getElementById('hasil').textContent = data.hasil || 'Tidak ada hasil';
-    document.getElementById('status').textContent = 'Selesai - 21 Mesin + Groq';
-    fixTerakhir = data.fix || kode;
-    if(data.fix && data.fix !== kode) document.getElementById('btnFix').style.display='block';
+    if(data.error){ document.getElementById('hasilList').innerHTML = data.error; return; }
+    document.getElementById('bahasaHasil').textContent = data.bahasa || bahasa;
+    document.getElementById('skorHasil').textContent = data.lapis3?.skor ?? '-';
+    document.getElementById('totalMesin').textContent = data.totalMesin ?? (data.lapis2||[]).length;
+    document.getElementById('hasilList').innerHTML = grupHasil(data.lapis2);
+    document.getElementById('groqBox').textContent = data.lapis3?.saran || 'Groq gak bales.';
+    document.getElementById('status').textContent = 'Selesai - Level 1-6 + Groq';
+    fixTerakhir = '';
   }catch(e){
-    document.getElementById('hasil').textContent = 'Gagal ke server: ' + e.message;
+    document.getElementById('hasilList').innerHTML = 'Gagal ke server: ' + e.message + ' - Cek server.js udah redeploy belum?';
   }
 }
 function pakaiFix(){
