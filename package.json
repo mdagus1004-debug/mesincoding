@@ -1,10 +1,10 @@
 {
   "name": "server-jetbrains",
   "version": "1.0.0",
-  "description": "Server 1 orang, RAM 2GB, Uppcoder",
+  "description": "Server 1 orang, RAM 1GB, Suga",
   "main": "server.js",
   "scripts": {
-    "start": "node --max-old-space-size=1800 server.js"
+    "start": "node --max-old-space-size=800 server.js"
   },
   "dependencies": {
     "express": "^4.19.2",
