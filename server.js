@@ -1,6 +1,7 @@
 // ===== M@VIX SERVER - FINAL 14 MESIN + LEVEL 3 + AI TETAP ADA =====
 // 14 Mesin + Level 3 + GPT + Nemotron, tanpa Chromium, tanpa Level 2
 // UPDATE: 4. TS Strict + 5. ESLint+SonarJS ganti 11 Bus + 12 Dukungan
+// UPDATE PERBAIKAN: AI wajib kasih 1 blok terakhir KODE JADI UTUH, tombol Perbaiki ambil dari situ, tanpa panggil AI lagi
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
@@ -42,6 +43,7 @@ function potongan15Baris(kode, line) {
 function ringkasanFokus(kelompok) {
   return (kelompok || []).map((k, i) => { const item = k.items && k.items[0] ? k.items[0] : {}; return `KELOMPOK ${i + 1}: [${k.level}] ${k.jenis} - total x${k.total}\nContoh: ${k.contoh}\nLine: ${item.line || '-'}\nFix mesin: ${k.fix || item.fix || '-'}`; }).join('\n---\n');
 }
+const ATURAN_KODE_JADI = `\n\nATURAN WAJIB KODE JADI:\nDi akhir jawaban, kamu WAJIB kasih 1 blok terakhir dengan judul persis:\nKODE JADI UTUH\nBlok itu harus file utuh dari baris 1 sampai akhir, sudah diperbaiki semua, langsung copy-paste jalan, bukan potongan, bukan contoh singkat.\nFormatnya:\nKODE JADI UTUH\n\`\`\`\n<seluruh file utuh yang sudah diperbaiki>\n\`\`\`\nJangan kasih blok kode lain setelah blok ini. Blok terakhir ini yang akan dipakai tombol Perbaiki.`;
 
 // ===== PARSING 3X DIPAKAI BARENG =====
 let _acorn = null, _walk = null, _ts = null;
@@ -144,7 +146,7 @@ function kelompokkanError(list) {
   return Object.values(map).sort((a, b) => (b.level === 'error') - (a.level === 'error') || b.total - a.total);
 }
 
-// ===== 14 MESIN - BARU: 4 TS STRICT + 5 ESLINT+SONARJS, HAPUS 11 + 12 =====
+// ===== 14 MESIN =====
 async function cekLapis2(kode, bahasa, namaFile = '') {
   const hasil = [];
   const lang = (bahasa || 'javascript').toLowerCase();
@@ -313,10 +315,10 @@ app.post('/api/cek-file', async (req, res) => {
     if (modeFinal === 'gpt') {
       const fokus3 = kelompok.slice(0, 3);
       const potongan = fokus3.map((k, i) => { const line = (k.items && k.items[0] && k.items[0].line) || 1; return `--- POTONGAN UNTUK KELOMPOK ${i + 1} (line ${line}, 15 baris atas-bawah) ---\n` + potongan15Baris(kode, line); }).join('\n\n');
-      const systemGPT = `Kamu M@vix senior dev. Bahasa: ${b}. Tugasmu: perbaiki 3 kelompok error mesin paling parah ini sampai tuntas, MAKSIMAL. Jangan bahas error di luar 3 kelompok ini. Jangan ulangi error mesin dengan kata-kata sendiri, langsung kasih perbaikan. Bahasa Indonesia santai. Format WAJIB per kelompok:\n[ERROR] singkat + line\n[AKAR MASALAH] kenapa bisa error\n[KODE JADI] kode lengkap copy-paste langsung jalan, bukan potongan\n[CARA 1] paling gampang\n[CARA 2] paling aman / rapi\n[CARA 3] anti-error pakai try-catch / cek data kosong\n[EFEK + CEGAH] efek ke fungsi lain + cara biar tidak terulang lagi`;
-      ai = await panggilAI(systemGPT, `FOKUS 3 KELOMPOK:\n${ringkasanFokus(fokus3)}\n\nPOTONGAN KODE (15 baris atas-bawah tiap error):\n${potongan}`, PROVIDER_GPT);
+      const systemGPT = `Kamu M@vix senior dev. Bahasa: ${b}. Tugasmu: perbaiki 3 kelompok error mesin paling parah ini sampai tuntas, MAKSIMAL. Jangan bahas error di luar 3 kelompok ini. Jangan ulangi error mesin dengan kata-kata sendiri, langsung kasih perbaikan. Bahasa Indonesia santai. Format WAJIB per kelompok:\n[ERROR] singkat + line\n[AKAR MASALAH] kenapa bisa error\n[KODE JADI] kode lengkap copy-paste langsung jalan, bukan potongan\n[CARA 1] paling gampang\n[CARA 2] paling aman / rapi\n[CARA 3] anti-error pakai try-catch / cek data kosong\n[EFEK + CEGAH] efek ke fungsi lain + cara biar tidak terulang lagi` + ATURAN_KODE_JADI;
+      ai = await panggilAI(systemGPT, `FOKUS 3 KELOMPOK:\n${ringkasanFokus(fokus3)}\n\nPOTONGAN KODE (15 baris atas-bawah tiap error):\n${potongan}\n\nKODE UTUH 1 FILE (${namaFile || 'tanpa-nama'}):\n${kode}`, PROVIDER_GPT);
     } else {
-      const systemNemo = `Kamu M@vix senior dev teliti. Bahasa: ${b}. Tugasmu: baca 1 file utuh dari atas sampai bawah. 1) Perbaiki SEMUA kelompok error mesin, jangan cuma 3. 2) Cari bug tersembunyi / bug logika yang mesin tidak bisa temuin: fungsi jalan tapi hasil salah, if salah logika, variabel ketimpa, urutan jalan salah. 3) Cek alur file: fungsi A panggil B nyambung atau tidak, ada fungsi tidak kepanggil, ada tombol tidak ada fungsinya. 4) Cek keamanan: eval, innerHTML pakai data user, password / API key kebuka. 5) Cek performa: loop berat, querySelector di dalam loop, kode duplikat. Jangan ulangi error mesin, langsung kasih perbaikan + kode jadi. Bahasa Indonesia santai. Format: [BUG TERSEMBUNYI] lalu [PERBAIKAN PER KELOMPOK] lalu [KEAMANAN] lalu [PERFORMA].`;
+      const systemNemo = `Kamu M@vix senior dev teliti. Bahasa: ${b}. Tugasmu: baca 1 file utuh dari atas sampai bawah. 1) Perbaiki SEMUA kelompok error mesin, jangan cuma 3. 2) Cari bug tersembunyi / bug logika yang mesin tidak bisa temuin: fungsi jalan tapi hasil salah, if salah logika, variabel ketimpa, urutan jalan salah. 3) Cek alur file: fungsi A panggil B nyambung atau tidak, ada fungsi tidak kepanggil, ada tombol tidak ada fungsinya. 4) Cek keamanan: eval, innerHTML pakai data user, password / API key kebuka. 5) Cek performa: loop berat, querySelector di dalam loop, kode duplikat. Jangan ulangi error mesin, langsung kasih perbaikan + kode jadi. Bahasa Indonesia santai. Format: [BUG TERSEMBUNYI] lalu [PERBAIKAN PER KELOMPOK] lalu [KEAMANAN] lalu [PERFORMA].` + ATURAN_KODE_JADI;
       ai = await panggilAI(systemNemo, `SEMUA KELOMPOK ERROR MESIN:\n${ringkasanFokus(kelompok)}\n\nKODE UTUH 1 FILE (${namaFile || 'tanpa-nama'}):\n${kode}`, PROVIDER_NEMOTRON);
     }
   }
@@ -352,11 +354,9 @@ app.post('/api/jelaskan', async (req, res) => {
   const ai = await panggilAI(`Kamu profesor programming yang sabar, mengajar siswa pemula. Jelaskan SATU error ini dari dasar, singkat tapi jelas. Kasih kode jadi.`, pesan, PROVIDER_NEMOTRON);
   res.json({ penjelasan: ai.saran, aiYangJawab: ai.aiYangJawab, model: ai.model, limit: ai.limit });
 });
+// /api/perbaiki lama dimatikan, tombol Perbaiki sekarang ambil dari saran AI yang sudah ada, tanpa panggil AI lagi
 app.post('/api/perbaiki', async (req, res) => {
-  const { kode, bahasa, namaFile } = req.body;
-  if (!kode) return res.json({ error: 'Kode kosong' });
-  const ai = await panggilAI(`Kamu M@vix senior dev. Perbaiki kode ini sampai tuntas, jangan jelaskan panjang. Balas HANYA kode jadi yang sudah diperbaiki, tanpa markdown, tanpa penjelasan.`, `Bahasa: ${bahasa}\nFile: ${namaFile}\n\n${kode}`, PROVIDER_NEMOTRON);
-  res.json({ kodeBaru: ai.saran, aiYangJawab: ai.aiYangJawab, model: ai.model, limit: ai.limit });
+  return res.json({ error: 'Tombol Perbaiki sekarang ambil dari saran AI yang sudah ada, tanpa panggil AI lagi.' });
 });
 app.post('/api/cek', async (req, res) => {
   const { kode } = req.body;
@@ -370,7 +370,7 @@ app.post('/api/cek', async (req, res) => {
   const tambahan = cekTambahan(kode, bahasa);
   const semuaLapis = [...lapis2, ...lapis4, ...cross, ...lapis56, ...tambahan];
   const kelompok = kelompokkanError(semuaLapis);
-  const ai = await panggilAI(`Kamu M@vix, senior dev. Bahasa: ${bahasa}. Fokus ke semua kelompok error mesin.`, ringkasanFokus(kelompok) + '\n\nKODE UTUH:\n' + kode, PROVIDER_NEMOTRON);
+  const ai = await panggilAI(`Kamu M@vix, senior dev. Bahasa: ${bahasa}. Fokus ke semua kelompok error mesin.` + ATURAN_KODE_JADI, ringkasanFokus(kelompok) + '\n\nKODE UTUH:\n' + kode, PROVIDER_NEMOTRON);
   res.json({ bahasa, lapis2: semuaLapis, lapis3: { saran: ai.saran, skor: semuaLapis.filter(h => h.level === 'error').length === 0 ? 90 : 60, aiYangJawab: ai.aiYangJawab, model: ai.model, limit: ai.limit, suksesAI: ai.sukses }, totalMesin: semuaLapis.length, crossIndex: { htmlIds: [...CROSS_INDEX.htmlIds], cssClasses: [...CROSS_INDEX.cssClasses] } });
 });
 app.post('/api/reset-index', (req, res) => { resetCrossIndex(); res.json({ ok: true }); });
