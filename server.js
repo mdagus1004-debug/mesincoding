@@ -12,7 +12,7 @@ app.use(express.static(path.join(__dirname, '.')));
 
 // ===== AI TETAP ADA =====
 const PROVIDER_GPT = { nama: 'Groq - GPT OSS 120B', url: 'https://api.groq.com/openai/v1/chat/completions', key: process.env.GROQ_API_KEY, model: 'openai/gpt-oss-120b' };
-const PROVIDER_NEMOTRON = { nama: 'nvidia/nemotron-3-ultra-550b-a55b:free', url: 'https://openrouter.ai/api/v1/chat/completions', key: process.env.OPENROUTER_API_KEY, model: 'nvidia/nemotron-3-ultra:free' };
+const PROVIDER_NEMOTRON = { nama: 'nvidia/nemotron-3-ultra-550b-a55b:free', url: 'https://openrouter.ai/api/v1/chat/completions', key: process.env.OPENROUTER_API_KEY, model: 'nvidia/nemotron-3-ultra-550b-a55b:free' };
 function ambilLimitAsli(headers) {
   const get = (n) => headers.get(n);
   const sisa = get('x-ratelimit-remaining-requests') || get('x-ratelimit-remaining') || null;
@@ -167,9 +167,7 @@ async function cekLapis2(kode, bahasa, namaFile = '') {
       });
       for (let [nama, node] of varMap) { if ((identifierCount.get(nama) || 0) <= 1) push('7. Unused Var (AST)', 'warning', `Variabel ${nama} dibuat tapi gak kepake`, node.loc.start.line, `FIX: Hapus let ${nama} atau pakai ${nama}.`); }
       walk.simple(ast, { CallExpression(n) { if (n.callee?.name === 'eval') push('8. Keamanan+Taint (AST)', 'error', `Jangan pakai eval(), bahaya injection`, n.loc.start.line, 'FIX: Hapus eval(), ganti JSON.parse.'); if (n.callee?.property?.name === 'innerHTML') push('8. Keamanan+Taint (AST)', 'warning', `innerHTML rawan XSS, pakai textContent`, n.loc.start.line, 'FIX: Ganti .innerHTML jadi .textContent.'); } });
-      // 11 + 12 DIHAPUS - diganti ESLint SonarJS + TS Strict di bawah
     }
-    // ===== 5. ESLINT + SONARJS - BARU, GANTI ESLINT LAMA + BUS =====
     if (['javascript', 'js'].includes(lang)) {
       try {
         const { Linter } = await import('eslint');
@@ -178,12 +176,10 @@ async function cekLapis2(kode, bahasa, namaFile = '') {
         msgs.forEach(m => push('5. ESLint + SonarJS', m.severity === 2 ? 'error' : 'warning', m.message, m.line, `FIX: ${m.message} - perbaiki baris ${m.line}.`));
       } catch {}
     }
-    // ===== 4. TYPESCRIPT STRICT - BARU, GANTI TS LAMA + DUKUNGAN =====
     if (['typescript', 'ts'].includes(lang) && ts) {
       try {
         const sf = ts.createSourceFile('temp.ts', kode, ts.ScriptTarget.Latest, true);
         sf.parseDiagnostics.forEach(d => push('4. TypeScript Strict', 'error', ts.flattenDiagnosticMessageText(d.messageText, ' '), 1, 'FIX: Perbaiki tipe / sintaks.'));
-        // strict: noImplicitAny, strictNullChecks, noUncheckedIndexedAccess - cek manual tanpa buat program berat
         kode.split('\n').forEach((ln, idx) => {
           if (ln.includes(': any') || ln.includes('as any')) push('4. TypeScript Strict', 'error', `Pakai : any / as any di baris ${idx + 1}, tipe hilang`, idx + 1, 'FIX: Ganti : any jadi tipe asli, misal string / number / object.');
           if (/[a-zA-Z0-9_\)\]]!\./.test(ln) || /[a-zA-Z0-9_\)\]]!\(/.test(ln)) push('4. TypeScript Strict', 'warning', `Pakai ! non-null di baris ${idx + 1}, bisa crash kalau null`, idx + 1, 'FIX: Ganti ! jadi if (data) ...');
@@ -242,7 +238,6 @@ function cekTambahan(kode, bahasa) {
   if (kode.includes('document.write(')) push('8. Keamanan+Taint', 'warning', `document.write rawan XSS`, 1, 'FIX: Ganti document.write jadi textContent.');
   const sizeKB = Buffer.byteLength(kode, 'utf8') / 1024;
   if (sizeKB > 100) push('9. Kecepatan (Size)', 'warning', `File ${bahasa} ${sizeKB.toFixed(1)} KB, kegedean`, 1, 'FIX: Pecah file atau minify, target < 100 KB.');
-  // 12. Dukungan DIHAPUS - sudah diganti TS Strict
   if (bahasa === 'html' && kode.includes('<svg') && !kode.includes('</svg>')) push('10. Cross-File (HTML-SVG)', 'error', `SVG di dalam HTML gak ketutup`, 1, 'FIX: Tutup dengan </svg>');
   if ((bahasa === 'javascript') && kode.includes('WebAssembly') && !kode.includes('instantiate')) push('10. Cross-File (JS-WASM)', 'warning', `JS manggil WebAssembly tapi gak ada instantiate`, 1, 'FIX: Tambah await WebAssembly.instantiate(bytes, {})');
   return hasil;
@@ -356,6 +351,12 @@ app.post('/api/jelaskan', async (req, res) => {
   const pesan = `SATU ERROR: ${JSON.stringify(errorItem)} Bahasa: ${bahasa}\n\nPOTONGAN 15 BARIS:\n${potongan15Baris(kode || '', line)}`;
   const ai = await panggilAI(`Kamu profesor programming yang sabar, mengajar siswa pemula. Jelaskan SATU error ini dari dasar, singkat tapi jelas. Kasih kode jadi.`, pesan, PROVIDER_NEMOTRON);
   res.json({ penjelasan: ai.saran, aiYangJawab: ai.aiYangJawab, model: ai.model, limit: ai.limit });
+});
+app.post('/api/perbaiki', async (req, res) => {
+  const { kode, bahasa, namaFile } = req.body;
+  if (!kode) return res.json({ error: 'Kode kosong' });
+  const ai = await panggilAI(`Kamu M@vix senior dev. Perbaiki kode ini sampai tuntas, jangan jelaskan panjang. Balas HANYA kode jadi yang sudah diperbaiki, tanpa markdown, tanpa penjelasan.`, `Bahasa: ${bahasa}\nFile: ${namaFile}\n\n${kode}`, PROVIDER_NEMOTRON);
+  res.json({ kodeBaru: ai.saran, aiYangJawab: ai.aiYangJawab, model: ai.model, limit: ai.limit });
 });
 app.post('/api/cek', async (req, res) => {
   const { kode } = req.body;
