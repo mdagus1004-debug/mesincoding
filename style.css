@@ -14,12 +14,14 @@ button.tutup{width:100%;background:#3A332D;margin-top:8px}
 #namaFile{font-size:13px;color:#A99F8D;margin-top:8px}
 textarea{width:100%;height:280px;padding:12px;border-radius:10px;border:1px solid #3A332D;background:#171412;color:#E8E0D0;font-family:monospace;font-size:14px;line-height:1.6}
 #status{margin-top:10px;font-size:13px;color:#A99F8D;line-height:1.5}
-#hasilBox{margin-top:14px;background:#FFF8E8;color:#1E1A17;border-radius:12px;padding:14px}
+#hasilBox{margin-top:14px;background:#FFF8E8;color:#1E1A17;border-radius:12px;padding:14px;max-height:70vh;overflow-y:auto}
 #hasilBox h3{margin:0 0 10px;font-size:15px}
 #hasil{white-space:pre-wrap;font-family:monospace;font-size:13px;line-height:1.6;margin:0}
+#hasilList{max-height:60vh;overflow-y:auto}
 #reader{width:100%;background:#000;border-radius:10px;overflow:hidden}
 #reader video{width:100%}
 .kecil{font-size:12px;color:#A99F8D;line-height:1.5}
+.btnPerbaiki{padding:6px 14px;border-radius:20px;border:0;background:#4a5d4e;color:#eef2ee;font-size:12px;font-weight:700;cursor:pointer;margin-top:8px}
 
 /* === BARU: Level 1-6 + Hasil per grup === */
 .levelBadge{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
@@ -71,6 +73,8 @@ textarea{width:100%;height:280px;padding:12px;border-radius:10px;border:1px soli
     position:sticky;
     top:20px;
     min-height:500px;
+    max-height:calc(100vh - 40px);
+    overflow-y:auto;
   }
   textarea{height:420px}
   .wrap > button.cek{margin-top:20px}
