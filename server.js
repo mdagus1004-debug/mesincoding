@@ -12,7 +12,7 @@ app.use(express.static(path.join(__dirname, '.')));
 
 // ===== AI TETAP ADA =====
 const PROVIDER_GPT = { nama: 'Groq - GPT OSS 120B', url: 'https://api.groq.com/openai/v1/chat/completions', key: process.env.GROQ_API_KEY, model: 'openai/gpt-oss-120b' };
-const PROVIDER_NEMOTRON = { nama: 'OpenRouter - Nemotron 3 Ultra (free)', url: 'https://openrouter.ai/api/v1/chat/completions', key: process.env.OPENROUTER_API_KEY, model: 'nvidia/nemotron-3-ultra:free' };
+const PROVIDER_NEMOTRON = { nama: 'nvidia/nemotron-3-ultra-550b-a55b:free', url: 'https://openrouter.ai/api/v1/chat/completions', key: process.env.OPENROUTER_API_KEY, model: 'nvidia/nemotron-3-ultra:free' };
 function ambilLimitAsli(headers) {
   const get = (n) => headers.get(n);
   const sisa = get('x-ratelimit-remaining-requests') || get('x-ratelimit-remaining') || null;
