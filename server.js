@@ -1,5 +1,6 @@
 // ===== M@VIX SERVER - FINAL 8 BAHASA KUNCI + 4 MESIN TAMBAHAN HEMAT RAM =====
-// Update: /api/cek-project sekarang ikut 4 mesin tambahan + ringkasan + nama file
+// Update: 12 list perbaikan - 2 tombol manual, tanpa ERNIE, tanpa fallback otomatis
+// GPT = 3 kelompok + potongan 15 baris + maksimal. Nemotron = semua kelompok + 1 file utuh + teliti
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
@@ -8,11 +9,11 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, '.')));
-const PROVIDERS = [
-  { nama: 'Groq - GPT OSS 120B', url: 'https://api.groq.com/openai/v1/chat/completions', key: process.env.GROQ_API_KEY, model: 'openai/gpt-oss-120b' },
-  { nama: 'OpenRouter - Nemotron 3 Ultra (free)', url: 'https://openrouter.ai/api/v1/chat/completions', key: process.env.OPENROUTER_API_KEY, model: 'nvidia/nemotron-3-ultra:free' },
-  { nama: 'OpenRouter - ERNIE 5.5 Flash (free)', url: 'https://openrouter.ai/api/v1/chat/completions', key: process.env.OPENROUTER_API_KEY, model: 'baidu/ernie-5.5-flash-preview:free' },
-];
+
+// HANYA 2 PROVIDER - ERNIE DIHAPUS, TIDAK ADA FALLBACK OTOMATIS
+const PROVIDER_GPT = { nama: 'Groq - GPT OSS 120B', url: 'https://api.groq.com/openai/v1/chat/completions', key: process.env.GROQ_API_KEY, model: 'openai/gpt-oss-120b' };
+const PROVIDER_NEMOTRON = { nama: 'OpenRouter - Nemotron 3 Ultra (free)', url: 'https://openrouter.ai/api/v1/chat/completions', key: process.env.OPENROUTER_API_KEY, model: 'nvidia/nemotron-3-ultra:free' };
+
 function ambilLimitAsli(headers) {
   const get = (n) => headers.get(n);
   const sisa = get('x-ratelimit-remaining-requests') || get('x-ratelimit-remaining') || get('x-ratelimit-remaining-request') || null;
@@ -20,28 +21,48 @@ function ambilLimitAsli(headers) {
   const reset = get('x-ratelimit-reset-requests') || get('x-ratelimit-reset') || null;
   return { sisa: sisa ? String(sisa) : null, limit: limit ? String(limit) : null, reset: reset ? String(reset) : null, sumber: sisa ? 'header AI' : null };
 }
-async function panggilAI(pesanSystem, pesanUser) {
-  let errorTerakhir = '';
-  for (let p of PROVIDERS) {
-    if (!p.key) { errorTerakhir = p.nama + ': API Key belum disetting di Render'; continue; }
-    try {
-      const res = await fetch(p.url, {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + p.key, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://mesincoding.onrender.com', 'X-Title': 'Mavix Kill Bug' },
-        body: JSON.stringify({ model: p.model, messages: [{ role: 'system', content: pesanSystem }, { role: 'user', content: pesanUser }], temperature: 0.2 })
-      });
-      const data = await res.json().catch(() => ({}));
-      const limitHeader = ambilLimitAsli(res.headers);
-      if (!res.ok || data.error) { errorTerakhir = p.nama + ': ' + (data.error?.message || data.error?.code || 'HTTP ' + res.status); console.log('FALLBACK:', errorTerakhir); continue; }
-      const teks = data.choices?.[0]?.message?.content;
-      if (!teks) { errorTerakhir = p.nama + ': Bales kosong'; continue; }
-      let limitInfo = limitHeader;
-      if (data.usage) limitInfo = { ...limitHeader, usage_asli: { prompt_tokens: data.usage.prompt_tokens, completion_tokens: data.usage.completion_tokens, total_tokens: data.usage.total_tokens }, sumber: 'body usage + header AI' };
-      return { sukses: true, saran: teks, aiYangJawab: p.nama, model: p.model, limit: limitInfo };
-    } catch (e) { errorTerakhir = p.nama + ': ' + e.message; console.log('FALLBACK:', errorTerakhir); continue; }
+
+// BARU: panggil 1 provider saja, sesuai tombol yang dipencet. Tidak ada loop fallback.
+async function panggilAI(pesanSystem, pesanUser, provider) {
+  if (!provider.key) return { sukses: false, saran: provider.nama + ': API Key belum disetting di Render', aiYangJawab: provider.nama + ' (gagal - key kosong)', model: provider.model, limit: { sisa: null, limit: null, reset: null, sumber: null } };
+  try {
+    const res = await fetch(provider.url, {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + provider.key, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://mesincoding.onrender.com', 'X-Title': 'Mavix Kill Bug' },
+      body: JSON.stringify({ model: provider.model, messages: [{ role: 'system', content: pesanSystem }, { role: 'user', content: pesanUser }], temperature: 0.2 })
+    });
+    const data = await res.json().catch(() => ({}));
+    const limitHeader = ambilLimitAsli(res.headers);
+    if (!res.ok || data.error) return { sukses: false, saran: provider.nama + ': ' + (data.error?.message || data.error?.code || 'HTTP ' + res.status) + ' - Coba pencet tombol yang satunya.', aiYangJawab: provider.nama + ' (gagal)', model: provider.model, limit: limitHeader };
+    const teks = data.choices?.[0]?.message?.content;
+    if (!teks) return { sukses: false, saran: provider.nama + ': Bales kosong - Coba pencet lagi.', aiYangJawab: provider.nama + ' (gagal)', model: provider.model, limit: limitHeader };
+    let limitInfo = limitHeader;
+    if (data.usage) limitInfo = { ...limitHeader, usage_asli: { prompt_tokens: data.usage.prompt_tokens, completion_tokens: data.usage.completion_tokens, total_tokens: data.usage.total_tokens }, sumber: 'body usage + header AI' };
+    return { sukses: true, saran: teks, aiYangJawab: provider.nama, model: provider.model, limit: limitInfo };
+  } catch (e) {
+    return { sukses: false, saran: provider.nama + ': ' + e.message + ' - Coba pencet tombol yang satunya.', aiYangJawab: provider.nama + ' (gagal)', model: provider.model, limit: { sisa: null, limit: null, reset: null, sumber: null } };
   }
-  return { sukses: false, saran: 'Semua AI gagal. Error terakhir: ' + errorTerakhir, aiYangJawab: 'Tidak ada AI yang berhasil', model: '-', limit: { sisa: null, limit: null, reset: null, sumber: null } };
 }
+
+// BARU: bikin potongan 15 baris atas-bawah error, biar GPT lihat fungsi utuhnya
+function potongan15Baris(kode, line) {
+  const lines = (kode || '').split('\n');
+  const tengah = Math.max(0, (line || 1) - 1);
+  const mulai = Math.max(0, tengah - 15);
+  const akhir = Math.min(lines.length, tengah + 15 + 1);
+  let out = [];
+  for (let i = mulai; i < akhir; i++) out.push((i + 1) + ': ' + lines[i]);
+  return out.join('\n');
+}
+
+// BARU: bikin ringkasan fokus hemat token, bukan JSON hasilL2 utuh
+function ringkasanFokus(kelompok) {
+  return (kelompok || []).map((k, i) => {
+    const item = k.items && k.items[0] ? k.items[0] : {};
+    return `KELOMPOK ${i + 1}: [${k.level}] ${k.jenis} - total x${k.total}\nContoh: ${k.contoh}\nLine: ${item.line || '-'}\nFix mesin: ${k.fix || item.fix || '-'}`;
+  }).join('\n---\n');
+}
+
 function deteksiBahasa(kode) {
   const k = kode.trim().toLowerCase();
   if (k.includes('@vertex') || k.includes('@fragment') || k.includes('fn main') && k.includes('@builtin')) return 'wgsl';
@@ -78,7 +99,6 @@ function updateCrossIndex(kode, bahasa, namaFile = '') {
   if (bahasa === 'json') { try { Object.keys(JSON.parse(kode)).forEach(k => CROSS_INDEX.jsonKeys.add(k)); } catch {} }
   if (bahasa === 'wgsl') { [...kode.matchAll(/fn\s+(\w+)/g)].forEach(m => CROSS_INDEX.wgslFuncs.add(m[1])); }
 }
-// BARU: file tidak lagi '-', tapi 'cross-file' biar jelas ini error antar file
 function cekCrossFile() {
   const hasil = [];
   const push = (mesin, level, pesan, file = 'cross-file', fix = null) => hasil.push({ mesin, level, pesan, line: 1, file, fix });
@@ -260,7 +280,9 @@ async function cekLapis56(kode, bahasa) {
   return hasil;
 }
 async function cekLapis3(kode, bahasa, hasilL2) {
-  const hasilAI = await panggilAI(`Kamu M@vix, senior dev. Bahasa: ${bahasa}. Hasil Lapis 2-4-5-6: ${JSON.stringify(hasilL2)}. Tugasmu: JANGAN ulangi yang udah ditemuin. Cari bug logika yang gak bisa ditemuin tool.`, kode);
+  // Dipakai /api/cek lama - sekarang pakai mode nemotron, tanpa JSON utuh
+  const kelompok = kelompokkanError(hasilL2);
+  const hasilAI = await panggilAI(`Kamu M@vix, senior dev. Bahasa: ${bahasa}. Fokus ke semua kelompok error mesin. Cari bug logika yang gak bisa ditemuin tool.`, ringkasanFokus(kelompok) + '\n\nKODE UTUH:\n' + kode, PROVIDER_NEMOTRON);
   return { saran: hasilAI.saran, skor: hasilL2.filter(h => h.level === 'error').length === 0 ? 90 : 60, aiYangJawab: hasilAI.aiYangJawab, model: hasilAI.model, limit: hasilAI.limit, suksesAI: hasilAI.sukses };
 }
 app.get('/ping', (req,res)=>res.json({ok:true, waktu:Date.now()}));
@@ -276,7 +298,7 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, patokan: ['html','css','javascript','typescript','json','svg','wasm','webgpu+wgsl'], ramMB: Math.round(mem.heapUsed / 1024 / 1024), ramTotalMB: Math.round(mem.rss / 1024 / 1024), mesin: '20 mesin - 8 bahasa kunci + 4 tambahan hemat RAM' });
 });
 app.post('/api/cek-file', async (req, res) => {
-  const { kode, bahasa, namaFile, useAI } = req.body;
+  const { kode, bahasa, namaFile, useAI, mode } = req.body;
   if (!kode) return res.json({ error: 'Kode kosong' });
   const b = deteksiBahasa(kode);
   updateCrossIndex(kode, b, namaFile);
@@ -286,28 +308,37 @@ app.post('/api/cek-file', async (req, res) => {
   const lapis56 = await cekLapis56(kode, b);
   const mesin = [...lapis2, ...lapis4, ...cross, ...lapis56];
   const kelompok = kelompokkanError(mesin);
-  const fokus = kelompok.slice(0, 3);
+  const modeFinal = (mode === 'gpt' ? 'gpt' : 'nemotron');
   let ai = { saran: '[Tanpa AI] - Ngetik Berat cuma pakai 20 mesin lokal.', aiYangJawab: 'Tanpa AI - Ngetik Berat', model: '-', limit: null, sukses: true };
   if (useAI !== false) {
-    ai = await panggilAI(`Kamu M@vix senior dev. Bahasa: ${b}. Jangan ulangi error mesin. Fokus ke kelompok paling parah: ${JSON.stringify(fokus)}. Format WAJIB: tiap kelompok: [ERROR] singkat, lalu [SARAN PERBAIKAN] lengkap langkah 1,2,3 + kode FIX. Bahasa Indonesia santai, jangan ceramah panjang.`, kode);
+    if (modeFinal === 'gpt') {
+      // GPT - CEPAT MAKSIMAL: 3 kelompok + potongan 15 baris per kelompok
+      const fokus3 = kelompok.slice(0, 3);
+      const potongan = fokus3.map((k, i) => {
+        const line = (k.items && k.items[0] && k.items[0].line) || 1;
+        return `--- POTONGAN UNTUK KELOMPOK ${i + 1} (line ${line}, 15 baris atas-bawah) ---\n` + potongan15Baris(kode, line);
+      }).join('\n\n');
+      const systemGPT = `Kamu M@vix senior dev. Bahasa: ${b}. Tugasmu: perbaiki 3 kelompok error mesin paling parah ini sampai tuntas, MAKSIMAL. Jangan bahas error di luar 3 kelompok ini. Jangan ulangi error mesin dengan kata-kata sendiri, langsung kasih perbaikan. Bahasa Indonesia santai. Format WAJIB per kelompok:\n[ERROR] singkat + line\n[AKAR MASALAH] kenapa bisa error\n[KODE JADI] kode lengkap copy-paste langsung jalan, bukan potongan\n[CARA 1] paling gampang\n[CARA 2] paling aman / rapi\n[CARA 3] anti-error pakai try-catch / cek data kosong\n[EFEK + CEGAH] efek ke fungsi lain + cara biar tidak terulang lagi`;
+      ai = await panggilAI(systemGPT, `FOKUS 3 KELOMPOK:\n${ringkasanFokus(fokus3)}\n\nPOTONGAN KODE (15 baris atas-bawah tiap error):\n${potongan}`, PROVIDER_GPT);
+    } else {
+      // NEMOTRON - TELITI: semua kelompok + 1 file utuh
+      const systemNemo = `Kamu M@vix senior dev teliti. Bahasa: ${b}. Tugasmu: baca 1 file utuh dari atas sampai bawah. 1) Perbaiki SEMUA kelompok error mesin, jangan cuma 3. 2) Cari bug tersembunyi / bug logika yang mesin tidak bisa temuin: fungsi jalan tapi hasil salah, if salah logika, variabel ketimpa, urutan jalan salah. 3) Cek alur file: fungsi A panggil B nyambung atau tidak, ada fungsi tidak kepanggil, ada tombol tidak ada fungsinya. 4) Cek keamanan: eval, innerHTML pakai data user, password / API key kebuka. 5) Cek performa: loop berat, querySelector di dalam loop, kode duplikat. Jangan ulangi error mesin, langsung kasih perbaikan + kode jadi. Bahasa Indonesia santai. Format: [BUG TERSEMBUNYI] lalu [PERBAIKAN PER KELOMPOK] lalu [KEAMANAN] lalu [PERFORMA].`;
+      ai = await panggilAI(systemNemo, `SEMUA KELOMPOK ERROR MESIN:\n${ringkasanFokus(kelompok)}\n\nKODE UTUH 1 FILE (${namaFile || 'tanpa-nama'}):\n${kode}`, PROVIDER_NEMOTRON);
+    }
   }
   res.json({ bahasa: b, lapis2: mesin, mesin, kelompok, totalMesin: mesin.length, skor: mesin.filter(h => h.level === 'error').length === 0 ? 90 : 60, saranAI: ai.saran, ringkasan: kelompok.map(k=>`[${k.level}] ${k.jenis} x${k.total} - ${k.contoh}`).join('\n') || '✅ Bersih, 0 error mesin.', lapis3: { saran: ai.saran, skor: mesin.filter(h => h.level === 'error').length === 0 ? 90 : 60, aiYangJawab: ai.aiYangJawab, model: ai.model, limit: ai.limit, suksesAI: ai.sukses }, aiYangJawab: ai.aiYangJawab, model: ai.model, limit: ai.limit });
 });
-// BARU: cek-project sekarang lengkap - lapis2 + lapis4 + 4 mesin tambahan + cross-file + ringkasan + nama file
 async function handlerCekProject(req, res) {
   const { files } = req.body;
   if (!files || !files.length) return res.json({ error: 'Tidak ada file' });
   resetCrossIndex();
   let semua = [];
-  // Tahap 1: kumpulin index dulu, biar cross-file tau semua id/class
   for (let f of files) { const b = deteksiBahasa(f.kode || ''); updateCrossIndex(f.kode || '', b, f.nama); }
-  // Tahap 2: cek tiap file lengkap
   for (let f of files) {
     const b = deteksiBahasa(f.kode || '');
     const m2 = await cekLapis2(f.kode || '', b, f.nama);
     const m4 = cekLapis4(f.kode || '', b);
     const mTambahan = [...cekBus(f.kode || '', b), ...cekLinterDalam(f.kode || '', b), ...cekKeamanan(f.kode || '', b), ...cekKecepatan(f.kode || '', b)];
-    // Kasih nama file ke mesin tambahan yang tadi file-nya '-'
     mTambahan.forEach(x=>{ if(!x.file || x.file==='-') x.file = f.nama || '-'; });
     m4.forEach(x=>{ if(!x.file || x.file==='-') x.file = f.nama || '-'; });
     semua.push(...m2, ...m4, ...mTambahan);
@@ -321,7 +352,10 @@ app.post('/api/cek-project', handlerCekProject);
 app.post('/api/cek-folder', handlerCekProject);
 app.post('/api/jelaskan', async (req, res) => {
   const { errorItem, kode, bahasa } = req.body;
-  const ai = await panggilAI(`Kamu profesor programming yang sabar, mengajar siswa pemula. Jelaskan SATU error ini dari dasar. Error: ${JSON.stringify(errorItem)} Bahasa: ${bahasa}`, kode || '');
+  // Jelaskan pakai Nemotron saja, tanpa fallback, hemat token - kirim ringkasan error + potongan 15 baris
+  const line = errorItem?.line || 1;
+  const pesan = `SATU ERROR: ${JSON.stringify(errorItem)} Bahasa: ${bahasa}\n\nPOTONGAN 15 BARIS:\n${potongan15Baris(kode || '', line)}`;
+  const ai = await panggilAI(`Kamu profesor programming yang sabar, mengajar siswa pemula. Jelaskan SATU error ini dari dasar, singkat tapi jelas. Kasih kode jadi.`, pesan, PROVIDER_NEMOTRON);
   res.json({ penjelasan: ai.saran, aiYangJawab: ai.aiYangJawab, model: ai.model, limit: ai.limit });
 });
 app.post('/api/cek', async (req, res) => {
@@ -340,7 +374,7 @@ app.post('/api/cek', async (req, res) => {
 app.post('/api/reset-index', (req, res) => { resetCrossIndex(); res.json({ ok: true }); });
 app.post('/api/chat', async (req, res) => {
   const { pesan } = req.body;
-  const hasil = await panggilAI('Kamu M@vix, asisten coding. Bahasa Indonesia santai.', pesan);
+  const hasil = await panggilAI('Kamu M@vix, asisten coding. Bahasa Indonesia santai.', pesan, PROVIDER_NEMOTRON);
   res.json({ reply: hasil.saran, aiYangJawab: hasil.aiYangJawab, model: hasil.model, limit: hasil.limit });
 });
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
