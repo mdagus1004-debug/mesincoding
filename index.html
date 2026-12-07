@@ -29,6 +29,8 @@
   #groqBox{white-space:pre-wrap;background:#171412;border:1px solid #3A332D;border-radius:10px;padding:12px;color:#E8E0D0;margin-top:10px}
   .btnKecil{padding:5px 10px;border-radius:20px;border:1px solid #7A6A4F;background:#171412;color:#E8E0D0;font-size:11px;cursor:pointer;margin-top:4px}
   .penjelasanBox{background:#1e2a1e;border:1px solid #2e7d32;border-radius:10px;padding:10px;margin-top:6px;white-space:pre-wrap;color:#E8E0D0}
+  .btnNemotron{background:#2e7d32;color:#fff;font-weight:700}
+  .btnGPT{background:#1565c0;color:#fff;font-weight:700}
 </style>
 </head>
 <body>
@@ -80,11 +82,14 @@
   <textarea id="kode" placeholder="Tempel kode di sini, atau pilih file, atau scan QR, atau import dari GitHub..."></textarea>
 
   <div class="rowBtn">
-    <button class="cek" onclick="cekFile()">🔍 TOMBOL 1: SCAN 1 FILE (Mesin + AI)</button>
+    <button class="btnNemotron" onclick="cekFile('nemotron')">🔍 NEMOTRON - TELITI</button>
+    <button class="btnGPT" onclick="cekFile('gpt')">⚡ GPT 120B - CEPAT</button>
+  </div>
+  <div class="rowBtn" style="margin-top:8px">
     <button class="pilih" onclick="cekProject()">📁 TOMBOL 2: SCAN 1 PROJECT (Mesin Saja)</button>
     <button class="pilih" onclick="resetIndex()" style="max-width:130px">Reset Index</button>
   </div>
-  <p class="kecil">Tombol 1: Error singkat + Saran lengkap + tombol PENJELASAN per error. Tombol 2: Cuma list error mesin, tanpa AI biar gak jebol. Reset Index: pencet ini kalau ganti project, biar id/class dari project lama gak nyangkut dan gak bikin false alarm Cross-File.</p>
+  <p class="kecil">Nemotron: Cek semua kelompok + bug tersembunyi + alur + keamanan + performa. GPT: Cek 3 kelompok paling parah saja, tapi maksimal - per error dikasih akar masalah + kode jadi + 2-3 cara + cara cegah. Tombol 2: Cuma list error mesin, tanpa AI biar gak jebol. Reset Index: pencet ini kalau ganti project, biar id/class dari project lama gak nyangkut dan gak bikin false alarm Cross-File.</p>
   <button class="fix" onclick="pakaiFix()" id="btnFix" style="display:none">PAKAI FIX</button>
 
   <div id="status">Siap. Pilih file / scan QR / tempel kode / import GitHub, tekan CEK BUG.</div>
@@ -92,7 +97,7 @@
   <div id="hasilBox" style="display:none">
     <h3>HASIL CEK - <span id="bahasaHasil"></span> | Skor: <span id="skorHasil"></span> | Total Mesin: <span id="totalMesin"></span></h3>
     <div id="hasilList"></div>
-    <h3 id="judulAI">AI - SARAN SENIOR DEV (FALLBACK OTOMATIS)</h3>
+    <h3 id="judulAI">AI - SARAN SENIOR DEV</h3>
     <div id="groqBox">Belum ada saran.</div>
   </div>
 </div>
@@ -271,18 +276,20 @@ function renderKelompok(kelompok, showPenjelasan){
   return html;
 }
 
-async function cekFile(){
+async function cekFile(mode){
+  if(!mode) mode = 'nemotron';
   let kode = document.getElementById('kode').value;
   let bahasa = document.getElementById('bahasa').value;
   if(!kode.trim()){ alert('Kode masih kosong!'); return; }
-  document.getElementById('status').textContent = 'Mengecek... Level 1-6 + AI, tunggu 3-10 detik...';
+  let labelMode = mode === 'gpt' ? 'GPT 120B - CEPAT (3 kelompok, maksimal)' : 'NEMOTRON - TELITI (semua kelompok + bug tersembunyi)';
+  document.getElementById('status').textContent = 'Mengecek... ' + labelMode + ', tunggu 3-15 detik...';
   document.getElementById('hasilBox').style.display='block';
   document.getElementById('hasilList').innerHTML = 'Mengecek Level 1-6... Simulasi dibatasi 3 detik biar Render gak hang.';
-  document.getElementById('groqBox').textContent = 'Nunggu AI... (Groq -> OpenRouter Nemotron -> OpenRouter ERNIE)';
+  document.getElementById('groqBox').textContent = 'Nunggu AI... (' + labelMode + ')';
   document.getElementById('btnFix').style.display='none';
-  document.getElementById('judulAI').textContent = 'AI - SARAN SENIOR DEV (FALLBACK OTOMATIS)';
+  document.getElementById('judulAI').textContent = 'AI - ' + labelMode;
   try{
-    let res = await fetch('/api/cek-file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kode,bahasa,namaFile:namaFileAktif})});
+    let res = await fetch('/api/cek-file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kode,bahasa,namaFile:namaFileAktif,mode:mode})});
     let data = await res.json();
     if(data.error){ document.getElementById('hasilList').innerHTML = data.error; return; }
     mesinTerakhir = data.mesin || data.lapis2 || [];
@@ -328,7 +335,7 @@ async function cekProject(){
   }catch(e){ document.getElementById('hasilList').innerHTML = 'Gagal: ' + e.message; }
 }
 
-async function cekBug(){ return cekFile(); }
+async function cekBug(){ return cekFile('nemotron'); }
 
 async function mintaPenjelasan(idx, btn){
   let h = mesinTerakhir[idx];
