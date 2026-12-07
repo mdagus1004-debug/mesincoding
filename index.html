@@ -31,6 +31,7 @@
   .penjelasanBox{background:#1e2a1e;border:1px solid #2e7d32;border-radius:10px;padding:10px;margin-top:6px;white-space:pre-wrap;color:#E8E0D0}
   .btnNemotron{background:#2e7d32;color:#fff;font-weight:700}
   .btnGPT{background:#1565c0;color:#fff;font-weight:700}
+  .btnPerbaiki{padding:6px 14px;border-radius:20px;border:0;background:#4a5d4e;color:#eef2ee;font-size:12px;font-weight:700;cursor:pointer;margin-top:8px}
 </style>
 </head>
 <body>
@@ -99,6 +100,7 @@
     <div id="hasilList"></div>
     <h3 id="judulAI">AI - SARAN SENIOR DEV</h3>
     <div id="groqBox">Belum ada saran.</div>
+    <button class="btnPerbaiki" onclick="perbaikiFile()">Perbaiki</button>
   </div>
 </div>
 
@@ -348,6 +350,18 @@ async function mintaPenjelasan(idx, btn){
     let d = await r.json();
     box.textContent = d.penjelasan;
   }catch(e){ box.textContent = 'Gagal: ' + e.message; }
+}
+
+async function perbaikiFile(){
+  let kode = document.getElementById('kode').value;
+  if(!kode.trim()) return;
+  document.getElementById('status').textContent = 'Perbaiki file ini...';
+  try{
+    let r = await fetch('/api/perbaiki',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kode, bahasa:document.getElementById('bahasa').value, namaFile:namaFileAktif})});
+    let d = await r.json();
+    if(d.kodeBaru){ document.getElementById('kode').value = d.kodeBaru; document.getElementById('status').textContent = 'Beres - file ini sudah diperbaiki.'; }
+    else document.getElementById('status').textContent = 'Gagal perbaiki.';
+  }catch(e){ document.getElementById('status').textContent = 'Gagal: ' + e.message; }
 }
 
 function pakaiFix(){
