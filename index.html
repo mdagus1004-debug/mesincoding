@@ -32,6 +32,11 @@
   .btnNemotron{background:#2e7d32;color:#fff;font-weight:700}
   .btnGPT{background:#1565c0;color:#fff;font-weight:700}
   .btnPerbaiki{padding:6px 14px;border-radius:20px;border:0;background:#4a5d4e;color:#eef2ee;font-size:12px;font-weight:700;cursor:pointer;margin-top:8px}
+  /* SCROLL KAYAK WA - Layar tetep, yang scroll cuma isi laporan */
+  html,body{height:100%;overflow:hidden}
+  .wrap{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+  #hasilBox{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  #scrollLaporan{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:2px}
 </style>
 </head>
 <body>
@@ -97,10 +102,12 @@
 
   <div id="hasilBox" style="display:none">
     <h3>HASIL CEK - <span id="bahasaHasil"></span> | Skor: <span id="skorHasil"></span> | Total Mesin: <span id="totalMesin"></span></h3>
-    <div id="hasilList"></div>
-    <h3 id="judulAI">AI - SARAN SENIOR DEV</h3>
-    <div id="groqBox">Belum ada saran.</div>
-    <button class="btnPerbaiki" onclick="perbaikiFile()">Perbaiki</button>
+    <div id="scrollLaporan">
+      <div id="hasilList"></div>
+      <h3 id="judulAI">AI - SARAN SENIOR DEV</h3>
+      <div id="groqBox">Belum ada saran.</div>
+      <button class="btnPerbaiki" onclick="perbaikiFile()">Perbaiki</button>
+    </div>
   </div>
 </div>
 
@@ -111,6 +118,7 @@ let html5Qr = null;
 let ghFiles = {};
 let ghRepoInfo = null;
 let mesinTerakhir = [];
+let saranAIRaw = '';
 
 function bacaFile(e){
   let f = e.target.files[0];
@@ -288,6 +296,7 @@ async function cekFile(mode){
   document.getElementById('hasilBox').style.display='block';
   document.getElementById('hasilList').innerHTML = 'Mengecek Level 1-6... Simulasi dibatasi 3 detik biar Render gak hang.';
   document.getElementById('groqBox').textContent = 'Nunggu AI... (' + labelMode + ')';
+  saranAIRaw = '';
   document.getElementById('btnFix').style.display='none';
   document.getElementById('judulAI').textContent = 'AI - ' + labelMode;
   try{
@@ -308,7 +317,8 @@ async function cekFile(mode){
     if (lim && lim.usage_asli) {
       limText += ` | Token terpakai: ${lim.usage_asli.total_tokens} (prompt ${lim.usage_asli.prompt_tokens} + jawaban ${lim.usage_asli.completion_tokens})`;
     }
-    document.getElementById('groqBox').textContent = `🤖 Dijawab oleh: ${ai}\n📦 Model: ${data.lapis3?.model || data.model || '-'}\n📊 ${limText}\n\n${data.lapis3?.saran || data.saranAI || 'Semua AI gagal.'}`;
+    saranAIRaw = data.lapis3?.saran || data.saranAI || '';
+    document.getElementById('groqBox').textContent = `🤖 Dijawab oleh: ${ai}\n📦 Model: ${data.lapis3?.model || data.model || '-'}\n📊 ${limText}\n\n${saranAIRaw}`;
     document.getElementById('status').textContent = 'Selesai - Level 1-6 + ' + ai;
     fixTerakhir = '';
   }catch(e){
@@ -323,6 +333,7 @@ async function cekProject(){
   document.getElementById('hasilList').innerHTML = 'Scan project...';
   document.getElementById('judulAI').textContent = 'AI - TIDAK DIPAKAI DI TOMBOL 2';
   document.getElementById('groqBox').textContent = 'Tombol 2 = Mesin saja. Tidak ada saran AI, tidak ada penjelasan.';
+  saranAIRaw = '';
   document.getElementById('btnFix').style.display='none';
   let files = Object.keys(ghFiles).map(n=>({nama:n,kode:ghFiles[n]}));
   try{
@@ -352,16 +363,30 @@ async function mintaPenjelasan(idx, btn){
   }catch(e){ box.textContent = 'Gagal: ' + e.message; }
 }
 
-async function perbaikiFile(){
-  let kode = document.getElementById('kode').value;
-  if(!kode.trim()) return;
-  document.getElementById('status').textContent = 'Perbaiki file ini...';
-  try{
-    let r = await fetch('/api/perbaiki',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kode, bahasa:document.getElementById('bahasa').value, namaFile:namaFileAktif})});
-    let d = await r.json();
-    if(d.kodeBaru){ document.getElementById('kode').value = d.kodeBaru; document.getElementById('status').textContent = 'Beres - file ini sudah diperbaiki.'; }
-    else document.getElementById('status').textContent = 'Gagal perbaiki.';
-  }catch(e){ document.getElementById('status').textContent = 'Gagal: ' + e.message; }
+// PERBAIKI BARU: GAK PANGGIL AI, AMBIL DARI SARAN AI YANG UDAH ADA
+function ambilKodeJadiUtuh(teks){
+  if(!teks) return '';
+  let blok = [...teks.matchAll(/```(?:\w+)?\s*\n([\s\S]*?)```/g)].map(m=>m[1].trim()).filter(Boolean);
+  if(!blok.length) return '';
+  // Blok terakhir yang paling panjang = KODE JADI UTUH
+  blok.sort((a,b)=>b.length - a.length);
+  let terpanjang = blok[0];
+  // Kalau blok terpanjang ternyata bukan yang terakhir, tetap utamakan blok terakhir kalau panjangnya masuk akal
+  let terakhir = [...teks.matchAll(/```(?:\w+)?\s*\n([\s\S]*?)```/g)].map(m=>m[1].trim()).filter(Boolean).pop() || '';
+  if(terakhir.length >= terpanjang.length * 0.8) return terakhir;
+  return terpanjang;
+}
+function perbaikiFile(){
+  let kodeLama = document.getElementById('kode').value;
+  if(!kodeLama.trim()){ document.getElementById('status').textContent = 'Kode masih kosong.'; return; }
+  let teksAI = saranAIRaw || document.getElementById('groqBox').textContent || '';
+  let kodeBaru = ambilKodeJadiUtuh(teksAI);
+  if(!kodeBaru || kodeBaru.length < 20){
+    document.getElementById('status').textContent = 'kode perbaikan tidak ditemukan';
+    return;
+  }
+  document.getElementById('kode').value = kodeBaru;
+  document.getElementById('status').textContent = 'kode berhasil di perbaiki';
 }
 
 function pakaiFix(){
