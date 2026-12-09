@@ -1,53 +1,142 @@
-<!DOCTYPE html>
+jjjdjjfaaa<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1E1A17">
-<link rel="manifest" href="./manifest.json">
-<link rel="apple-touch-icon" href="./icon-192.png">
-<title>M@vix Kill Bug - Level 1-6</title>
-<link rel="stylesheet" href="./style.css">
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#23201D">
+<title>Mavix Kill Bug</title>
 <style>
-  .ghBox{background:#2A2521;border:1px solid #3A332D;border-radius:12px;padding:12px;margin:10px 0}
-  .ghBox input{width:100%;padding:11px;border-radius:10px;border:1px solid #3A332D;background:#171412;color:#fff;margin:6px 0;box-sizing:border-box}
-  .ghBox button{width:100%;padding:12px;border:0;border-radius:10px;font-weight:700;cursor:pointer;margin-top:6px}
-  #listGithub button{display:block;width:100%;text-align:left;background:#2A2521;color:#E8E0D0;border:0;padding:10px;border-radius:10px;margin:4px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #listGithub button.aktif{background:#7A6A4F;color:#fff;font-weight:700}
-  .levelBadge{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-  .levelBadge span{background:#171412;border:1px solid #3A332D;color:#E8E0D0;padding:5px 9px;border-radius:20px;font-size:11px}
-  .levelBadge span.ok{background:#1e3a2a;border-color:#2e7d32}
-  .hasilGrup{margin:10px 0;padding:10px;background:#171412;border-radius:10px;border:1px solid #3A332D}
-  .hasilGrup h4{margin:0 0 6px 0;color:#E8E0D0}
-  .itemErr{color:#ff8a80;border-left:3px solid #ff5252;padding:4px 8px;margin:4px 0;background:#2a1a1a}
-  .itemWarn{color:#ffd54f;border-left:3px solid #ffca28;padding:4px 8px;margin:4px 0;background:#2a241a}
-  .itemInfo{color:#81d4fa;border-left:3px solid #29b6f6;padding:4px 8px;margin:4px 0;background:#1a242a}
-  .itemOk{color:#a5d6a7;border-left:3px solid #66bb6a;padding:4px 8px;margin:4px 0;background:#1a2a1a}
-  .rowBtn{display:flex;gap:8px}
-  .rowBtn button{flex:1}
-  #groqBox{white-space:pre-wrap;background:#171412;border:1px solid #3A332D;border-radius:10px;padding:12px;color:#E8E0D0;margin-top:10px}
-  .btnKecil{padding:5px 10px;border-radius:20px;border:1px solid #7A6A4F;background:#171412;color:#E8E0D0;font-size:11px;cursor:pointer;margin-top:4px}
-  .penjelasanBox{background:#1e2a1e;border:1px solid #2e7d32;border-radius:10px;padding:10px;margin-top:6px;white-space:pre-wrap;color:#E8E0D0}
-  .btnNemotron{background:#2e7d32;color:#fff;font-weight:700}
-  .btnGPT{background:#1565c0;color:#fff;font-weight:700}
-  .btnPerbaiki{padding:6px 14px;border-radius:20px;border:0;background:#4a5d4e;color:#eef2ee;font-size:12px;font-weight:700;cursor:pointer;margin-top:8px}
-  /* SCROLL KAYAK WA - Layar tetep, yang scroll cuma isi laporan */
-  html,body{height:100%;overflow:hidden}
-  .wrap{height:100vh;display:flex;flex-direction:column;overflow:hidden}
-  #hasilBox{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-  #scrollLaporan{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:2px}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#23201D;--bg2:#2A2623;--bg3:#312D29;--teks:#D8D2C8;--teks2:#A99F92;--garis:#3E382F;--tombol:#3A3531;--tombolTeks:#E8E0D0;--ungu:#6B5B8A;--hijau:#5A6E5D;--biru:#5A6A7A;--coklat:#7A6A4F;--merah:#8A5A5A}
+body[data-tema="siang"]{--bg:#F2EDE6;--bg2:#EAE3D8;--bg3:#E0D8CC;--teks:#2A2622;--teks2:#6B635A;--garis:#D5CCC0;--tombol:#DDD5C8;--tombolTeks:#2A2622;--ungu:#8A7AA8;--hijau:#7A8A7E;--biru:#7A8A9A;--coklat:#9A8A6F;--merah:#A87A7A}
+body{background:var(--bg);color:var(--teks);font-family:system-ui,Arial,sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{padding:10px 14px;font-weight:800;border-bottom:1px solid var(--garis);display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg)}
+#btnTema{border:1px solid var(--garis);background:var(--bg3);color:var(--teks);padding:8px 10px;border-radius:20px;font-weight:700;cursor:pointer;font-size:14px}
+#statusLampu{display:flex;gap:8px;align-items:center}
+.lampuItem{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--teks2)}
+.dot{width:9px;height:9px;border-radius:50%;background:#5A5550;flex-shrink:0}
+.dot.hidup{background:#7A9A7E;animation:denyut 2.2s infinite}
+.dot.mati{background:#5A5550}
+@keyframes denyut{0%{box-shadow:0 0 0 0 rgba(122,154,126,.30)}70%{box-shadow:0 0 0 6px rgba(122,154,126,0)}100%{box-shadow:0 0 0 0 rgba(122,154,126,0)}}
+main{flex:1;overflow:hidden;display:flex;flex-direction:column}
+textarea#kode{flex:1;width:100%;background:var(--bg);color:var(--teks);border:0;outline:0;resize:none;padding:14px;font-family:ui-monospace,Consolas,monospace;font-size:15px;line-height:1.6}
+#namaFile{padding:6px 14px;font-size:12px;color:var(--teks2);border-bottom:1px solid var(--garis);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none}
+#namaFile.ada{display:block}
+#status{padding:6px 14px;font-size:12px;color:var(--teks2);border-bottom:1px solid var(--garis);display:none}
+#status.ada{display:block}
+#acodeBar{display:none;background:var(--bg2);border-top:1px solid var(--garis);padding:4px 6px;gap:4px}
+#acodeBar.show{display:block}
+.acodeRow{display:flex;gap:4px;overflow-x:auto;padding:2px 0;scrollbar-width:none}
+.acodeRow::-webkit-scrollbar{display:none}
+.acodeRow button{flex-shrink:0;background:var(--tombol);color:var(--tombolTeks);border:1px solid var(--garis);border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;min-width:44px;touch-action:none;-webkit-user-select:none;user-select:none}
+.acodeRow button.aktif{background:var(--ungu);color:#fff}
+.acodeRow button.simpan{background:var(--hijau);color:#fff}
+#bottomBar{display:flex;align-items:center;gap:8px;padding:8px 10px;padding-bottom:calc(8px + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--garis)}
+#promptInput{flex:1;background:var(--bg3);border:0;outline:0;color:var(--teks);padding:11px 14px;border-radius:22px;font-size:15px}
+#btnDots,#btnMic{width:52px;height:52px;border-radius:50%;border:0;flex-shrink:0;font-size:15px;cursor:pointer;color:#fff}
+#btnDots{background:var(--tombol);color:var(--tombolTeks)}
+#btnMic{background:#7A9A7E;color:#fff}
+#menu{position:fixed;background:var(--bg2);border:1px solid var(--garis);z-index:50;display:none;flex-direction:column;gap:8px;padding:12px;overflow:auto}
+#menu.open{display:flex}
+#menu label{font-size:12px;color:var(--teks2);margin-top:4px}
+#menu select,#menu input,#menu textarea{width:100%;padding:11px;border-radius:10px;border:1px solid var(--garis);background:var(--bg3);color:var(--teks);outline:0;box-sizing:border-box}
+#menu textarea{min-height:90px;resize:vertical}
+#menu button{padding:12px;border:0;border-radius:10px;font-weight:700;cursor:pointer;text-align:left;color:var(--tombolTeks);background:var(--tombol)}
+#menu button.besar{min-height:54px;font-size:15px;padding:15px 12px}
+#menu button.kecil{min-height:36px;font-size:12px;padding:8px 12px;font-weight:600;background:var(--tombol);color:var(--teks2)}
+#menu button.colab{background:var(--ungu);color:#fff}
+#menu button.nemotron{background:var(--hijau);color:#fff}
+#menu button.gpt{background:var(--biru);color:#fff}
+#menu button.scan{background:var(--coklat);color:#fff}
+#menu button.kerjasama{background:var(--ungu);color:#fff}
+#menu button.stop{background:var(--merah);color:#fff}
+#menu .kecil{font-size:11px;color:var(--teks2);line-height:1.5}
+#menu .ghBox{background:var(--bg3);border:1px solid var(--garis);border-radius:12px;padding:12px}
+#listGithub button{display:block;width:100%;text-align:left;background:var(--bg3);color:var(--teks);border:0;padding:10px;border-radius:10px;margin:4px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#listGithub button.aktif{background:var(--coklat);color:#fff;font-weight:700}
+@media(max-width:768px){ #menu{left:0;right:0;bottom:0;border-radius:16px 16px 0 0;max-height:78dvh} }
+@media(min-width:769px){
+  main{max-width:900px;width:100%;margin:0 auto;border-left:1px solid var(--garis);border-right:1px solid var(--garis)}
+  #bottomBar{max-width:900px;width:100%;margin:0 auto}
+  #acodeBar{max-width:900px;width:100%;margin:0 auto}
+  #menu{right:0;top:0;bottom:0;width:380px}
+  textarea#kode{font-size:16px;padding:20px}
+}
+#explainPage{position:fixed;inset:0;background:var(--bg);color:var(--teks);z-index:100;display:none;flex-direction:column}
+#explainPage.open{display:flex}
+#explainPage header{background:var(--bg);border-bottom:1px solid var(--garis)}
+#explainPage header button{border:0;background:var(--tombol);color:var(--tombolTeks);padding:8px 14px;border-radius:20px;font-weight:700;cursor:pointer}
+#scrollLaporan{flex:1;min-height:0;overflow-y:auto;padding:12px}
+.hasilGrup{margin:10px 0;padding:10px;background:var(--bg2);border-radius:10px;border:1px solid var(--garis)}
+.itemErr{color:#D89A92;border-left:3px solid #B87A72;padding:4px 8px;margin:4px 0;background:rgba(184,122,114,.12)}
+.itemWarn{color:#D8C28A;border-left:3px solid #B8A05A;padding:4px 8px;margin:4px 0;background:rgba(184,160,90,.12)}
+.itemInfo{color:#8AB0C8;border-left:3px solid #6A90A8;padding:4px 8px;margin:4px 0;background:rgba(106,144,168,.12)}
+.itemOk{color:#8AB88E;border-left:3px solid #6A9870;padding:4px 8px;margin:4px 0;background:rgba(106,152,112,.12)}
+.btnKecil{padding:5px 10px;border-radius:20px;border:1px solid var(--garis);background:var(--bg);color:var(--teks);font-size:11px;cursor:pointer;margin-top:4px}
+.penjelasanBox{background:var(--bg2);border:1px solid var(--garis);border-radius:10px;padding:10px;margin-top:6px;white-space:pre-wrap}
+#groqBox{white-space:pre-wrap;background:var(--bg2);border:1px solid var(--garis);border-radius:10px;padding:12px;margin-top:10px}
+.btnPerbaiki{padding:8px 16px;border-radius:20px;border:0;background:var(--hijau);color:#fff;font-size:12px;font-weight:700;cursor:pointer;margin-top:8px}
+.kecil{font-size:11px;color:var(--teks2)}
+#modalQwen{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:none;align-items:flex-end;justify-content:center}
+#modalQwen.open{display:flex}
+#modalQwen .kotak{background:var(--bg2);border-radius:16px 16px 0 0;width:100%;max-width:500px;padding:16px;display:flex;flex-direction:column;gap:10px}
+#modalQwen button{padding:16px;border:0;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;color:#fff;text-align:left}
 </style>
 </head>
-<body>
-<header><b>M@vix - Cek Error</b><span>LEVEL 1-6</span></header>
-
-<div class="wrap">
-  <div class="levelBadge">
-    <span class="ok">L1 Deteksi</span><span class="ok">L2 AST + Tools</span><span class="ok">L3 Cross-File</span><span class="ok">L4 Data Flow</span><span class="ok">L5 Simulasi</span><span class="ok">L6 Tes Otomatis</span>
+<body data-tema="malam">
+<header>
+  <b>Mavix</b>
+  <div id="statusLampu">
+    <div class="lampuItem"><span class="dot mati" id="dotColab"></span>COLAB</div>
+    <div class="lampuItem"><span class="dot mati" id="dotNemotron"></span>NEMOTRON</div>
+    <div class="lampuItem"><span class="dot mati" id="dotGpt"></span>GPT</div>
   </div>
-
-  <label> Bahasa </label>
+  <button id="btnTema" onclick="gantiTema()">🌙</button>
+</header>
+<main>
+<textarea id="kode" placeholder="Tempel kode di sini..."></textarea>
+</main>
+<div id="namaFile"></div>
+<div id="status"></div>
+<div id="acodeBar">
+  <div class="acodeRow">
+    <button id="btnShift" onpointerdown="event.preventDefault();acodeAct('shift',this)">SHFT</button>
+    <button onpointerdown="event.preventDefault();acodeAct('tab')">TAB</button>
+    <button onpointerdown="event.preventDefault();acodeAct('cari')">Cari</button>
+    <button onpointerdown="event.preventDefault();acodeAct('undo')">Undo</button>
+    <button onpointerdown="event.preventDefault();acodeAct('redo')">Redo</button>
+    <button onpointerdown="event.preventDefault();acodeAct('atas')">Atas</button>
+    <button class="simpan" onpointerdown="event.preventDefault();acodeAct('simpan')">Simpan</button>
+    <button onpointerdown="event.preventDefault();acodeAct('esc')">ESC</button>
+  </div>
+  <div class="acodeRow">
+    <button id="btnCtrl" onpointerdown="event.preventDefault();acodeAct('ctrl',this)">CTRL</button>
+    <button id="btnAlt" onpointerdown="event.preventDefault();acodeAct('alt',this)">ALT</button>
+    <button onpointerdown="event.preventDefault();acodeAct('indentKiri')">Indent Kiri</button>
+    <button onpointerdown="event.preventDefault();acodeAct('indentKanan')">Indent Kanan</button>
+    <button onpointerdown="event.preventDefault();acodeInsert('<')">&lt;</button>
+    <button onpointerdown="event.preventDefault();acodeAct('bawah')">Bawah</button>
+    <button onpointerdown="event.preventDefault();acodeInsert('>')">&gt;</button>
+    <button onpointerdown="event.preventDefault();acodeInsert('{ }')"> { } </button>
+    <button onpointerdown="event.preventDefault();acodeInsert('( )')"> ( ) </button>
+    <button onpointerdown="event.preventDefault();acodeInsert('[ ]')"> [ ] </button>
+    <button onpointerdown="event.preventDefault();acodeInsert(';')">;</button>
+    <button onpointerdown="event.preventDefault();acodeInsert(':')">:</button>
+    <button onpointerdown="event.preventDefault();acodeInsert('=')">=</button>
+    <button onpointerdown="event.preventDefault();acodeInsert('/')">/</button>
+    <button onpointerdown="event.preventDefault();acodeInsert('&quot;')">"</button>
+    <button onpointerdown="event.preventDefault();acodeInsert(`'`)">'</button>
+  </div>
+</div>
+<div id="bottomBar">
+  <input id="promptInput" placeholder="Ketik perintah di sini...">
+  <button id="btnDots" onclick="toggleMenu()">...</button>
+  <button id="btnMic" onpointerdown="micStart(event)" onpointerup="micEnd(event)" onpointerleave="micCancel()">MIC</button>
+</div>
+<div id="menu">
+  <label>Perintah Bos (ketik di sini / di bawah, sama saja)</label>
+  <textarea id="promptEdit" placeholder="Contoh: betulkan tombol simpan saja"></textarea>
+  <label>Bahasa</label>
   <select id="bahasa">
     <option value="javascript">JavaScript</option>
     <option value="python">Python</option>
@@ -58,347 +147,437 @@
     <option value="sql">SQL</option>
     <option value="json">JSON</option>
   </select>
-
+  <label>URL Colab</label>
+  <input id="colabUrl" placeholder="Tempel URL gradio.live Colab di sini">
+  <button class="kerjasama besar" onclick="runKerjasama()">KERJA SAMA - QWEN &gt; NEMOTRON &gt; GPT &gt; QWEN</button>
+  <button class="stop kecil" onclick="mintaBerhenti()">BERHENTI</button>
+  <button class="colab besar" onclick="bukaPilihanQwen()">QWEN - PILIH 1 FILE / 1 PROJECT</button>
+  <button class="nemotron besar" onclick="cekFile('nemotron')">NEMOTRON - TELITI (1 FILE)</button>
+  <button class="gpt besar" onclick="cekFile('gpt')">GPT 120B - CEPAT (1 FILE)</button>
+  <button class="scan kecil" onclick="cekProject()">SCAN 1 PROJECT (Mesin Saja)</button>
+  <button class="explain kecil" onclick="openExplain()">PENJELASAN</button>
   <div class="ghBox">
-    <b style="color:#E8E0D0">🐙 Import Project dari GitHub</b>
-    <p class="kecil" style="margin:4px 0">Publik: link aja cukup. Privat: link + token.</p>
+    <b>Import Project dari GitHub</b>
     <input id="ghRepo" placeholder="Tempel link repo, contoh: https://github.com/nama-kamu/project-ku">
-    <input id="ghToken" type="password" placeholder="Token GitHub (KOSONGIN kalau repo Publik, ISI kalau repo Privat)">
-    <p class="kecil" style="margin:2px 0">Token: GitHub > Settings > Developer settings > Personal access tokens > Fine-grained > cuma centang Contents: Read-only. Jangan share token ke orang.</p>
-    <button onclick="importGithub()" style="background:#7A6A4F;color:#fff">⬇ Import dari GitHub</button>
-    <div id="ghStatus" class="kecil" style="margin-top:6px">Belum import.</div>
+    <input id="ghToken" type="password" placeholder="Token GitHub (KOSONGIN kalau Publik, ISI kalau Privat)">
+    <button class="kecil" onclick="importGithub()" style="background:var(--coklat);color:#fff">Import dari GitHub</button>
+    <div id="ghStatus" class="kecil" style="margin-top:6px"></div>
     <div id="listGithub"></div>
   </div>
-
-  <label> Ambil File </label>
-  <button class="pilih" onclick="document.getElementById('fileInput').click()">Pilih File Dari HP</button>
-  <input type="file" id="fileInput" style="display:none" onchange="bacaFile(event)">
-
-  <button class="pilih" onclick="bukaKamera()">Scan QR Pakai Kamera</button>
-
-  <div id="kameraBox" style="display:none">
-    <div id="reader"></div>
-    <button class="tutup" onclick="tutupKamera()">Tutup Kamera</button>
-    <p class="kecil">Arahkan kamera ke QR project kamu. Kalau QR nya berisi kode / link, isinya langsung masuk ke kotak kode.</p>
-  </div>
-
-  <div id="namaFile">Belum ada file dipilih</div>
-
-  <label> Kode </label>
-  <textarea id="kode" placeholder="Tempel kode di sini, atau pilih file, atau scan QR, atau import dari GitHub..."></textarea>
-
-  <div class="rowBtn">
-    <button class="btnNemotron" onclick="cekFile('nemotron')">🔍 NEMOTRON - TELITI</button>
-    <button class="btnGPT" onclick="cekFile('gpt')">⚡ GPT 120B - CEPAT</button>
-  </div>
-  <div class="rowBtn" style="margin-top:8px">
-    <button class="pilih" onclick="cekProject()">📁 TOMBOL 2: SCAN 1 PROJECT (Mesin Saja)</button>
-    <button class="pilih" onclick="resetIndex()" style="max-width:130px">Reset Index</button>
-  </div>
-  <p class="kecil">Nemotron: Cek semua kelompok + bug tersembunyi + alur + keamanan + performa. GPT: Cek 3 kelompok paling parah saja, tapi maksimal - per error dikasih akar masalah + kode jadi + 2-3 cara + cara cegah. Tombol 2: Cuma list error mesin, tanpa AI biar gak jebol. Reset Index: pencet ini kalau ganti project, biar id/class dari project lama gak nyangkut dan gak bikin false alarm Cross-File.</p>
-  <button class="fix" onclick="pakaiFix()" id="btnFix" style="display:none">PAKAI FIX</button>
-
-  <div id="status">Siap. Pilih file / scan QR / tempel kode / import GitHub, tekan CEK BUG.</div>
-
-  <div id="hasilBox" style="display:none">
-    <h3>HASIL CEK - <span id="bahasaHasil"></span> | Skor: <span id="skorHasil"></span> | Total Mesin: <span id="totalMesin"></span></h3>
-    <div id="scrollLaporan">
-      <div id="hasilList"></div>
-      <h3 id="judulAI">AI - SARAN SENIOR DEV</h3>
-      <div id="groqBox">Belum ada saran.</div>
-      <button class="btnPerbaiki" onclick="perbaikiFile()">Perbaiki</button>
-    </div>
+</div>
+<div id="modalQwen">
+  <div class="kotak">
+    <b>QWEN - Mau yang mana?</b>
+    <button style="background:var(--ungu)" onclick="pilihQwen('file')">QWEN - 1 FILE SAJA</button>
+    <button style="background:var(--ungu)" onclick="pilihQwen('project')">QWEN - 1 PROJECT</button>
+    <button style="background:var(--tombol);color:var(--tombolTeks)" onclick="tutupPilihanQwen()">Batal</button>
   </div>
 </div>
-
+<div id="explainPage">
+  <header><b>Hasil</b><button onclick="closeExplain()">Tutup</button></header>
+  <div id="scrollLaporan">
+    <h3>HASIL CEK - <span id="bahasaHasil"></span> | Skor: <span id="skorHasil"></span> | Total Mesin: <span id="totalMesin"></span></h3>
+    <div id="hasilList"></div>
+    <h3 id="judulAI">AI</h3>
+    <div id="groqBox"></div>
+    <button class="btnPerbaiki" onclick="perbaikiFile()">Perbaiki</button>
+  </div>
+</div>
 <script>
-let fixTerakhir = '';
+const ATURAN_DEFAULT = "Aturan: Jawab Bahasa Indonesia, ringkas, jangan buat kode penuh kalau tidak diminta. Jangan ngulang kerja AI lain.";
+const PROMPT_QWEN = "Kamu Qwen pertama, ketua. Kerja kamu CUMA daftar: file mana rusak, file mana bersih. Jangan cek detail, jangan kasih tambalan, jangan checklist akhir.";
+const PROMPT_NEMOTRON = "Kamu Nemotron, teliti. Kerja kamu CUMA cari akar masalah 1 file ini: akar, alur, keamanan. Jangan kasih kode, jangan kasih tambalan. Kalau limit habis, bilang bagian mana yang BELUM DICEK NEMOTRON.";
+const PROMPT_GPT = "Kamu GPT, cepat. Kerja kamu CUMA tambalan 1 file ini, pakai full limit sampai habis, berkali-kali kalau perlu. Jangan teliti lagi, jangan jelaskan panjang. Format: GANTI line X-Y: lama -> baru.";
+const PROMPT_QWEN_AKHIR = "Kamu Qwen keempat, rakit akhir. Kerja kamu CUMA rakit + checklist: kumpulkan daftar Qwen pertama + akar Nemotron + tambalan GPT, isi yang bolong, buat kode jadi utuh. Kalau checklist belum penuh bilang PUTARAN LAGI, kalau sudah penuh bilang SELESAI.";
 let namaFileAktif = 'tanpa-nama';
-let html5Qr = null;
 let ghFiles = {};
-let ghRepoInfo = null;
 let mesinTerakhir = [];
 let saranAIRaw = '';
-
-function bacaFile(e){
-  let f = e.target.files[0];
-  if(!f) return;
-  namaFileAktif = f.name;
-  document.getElementById('namaFile').textContent = f.name;
-  tebakBahasaDariNama(f.name);
-  let r = new FileReader();
-  r.onload = function(){ document.getElementById('kode').value = r.result; };
-  r.readAsText(f);
+let isRecording = false;
+let mediaRecorder = null;
+let recognition = null;
+let aktifEl = null;
+let shiftOn = false, shiftLock = false, lastShiftTap = 0;
+let ctrlOn = false, altOn = false;
+let riwayat = [], riwayatIdx = -1, sedangUndoRedo = false;
+// SIMPAN KURSOR TERAKHIR - ini kunci biar tombol tidak kehilangan target
+let kursorTerakhir = {el:null, start:0, end:0};
+function simpanKursor(el){ if(!el) return; try{ kursorTerakhir={el:el, start:el.selectionStart||0, end:el.selectionEnd||0}; }catch(e){} }
+function pulihkanKursor(el){
+  if(!el) el = getTarget(); if(!el) return el;
+  try{ el.focus(); let s = (kursorTerakhir.el===el)?kursorTerakhir.start:el.selectionStart||0; let e = (kursorTerakhir.el===el)?kursorTerakhir.end:s; if(s>el.value.length) s=el.value.length; if(e>el.value.length) e=el.value.length; el.setSelectionRange(s,e); }catch(e){}
+  return el;
 }
-
-function tebakBahasaDariNama(nama){
-  let n = nama.toLowerCase();
-  let sel = document.getElementById('bahasa');
-  if(n.endsWith('.py')) sel.value='python';
-  else if(n.endsWith('.lua')) sel.value='lua';
-  else if(n.endsWith('.html')) sel.value='html';
-  else if(n.endsWith('.css')) sel.value='css';
-  else if(n.endsWith('.ts')) sel.value='typescript';
-  else if(n.endsWith('.sql')) sel.value='sql';
-  else if(n.endsWith('.json')) sel.value='json';
-  else if(n.endsWith('.js')) sel.value='javascript';
+function catatRiwayat(){
+  if(sedangUndoRedo) return;
+  let el = document.getElementById('kode'); let v = el.value;
+  if(riwayat[riwayatIdx] === v) return;
+  riwayat = riwayat.slice(0, riwayatIdx+1);
+  riwayat.push(v); if(riwayat.length > 50) riwayat.shift();
+  riwayatIdx = riwayat.length - 1;
 }
-
-function bukaKamera(){
-  document.getElementById('kameraBox').style.display='block';
-  document.getElementById('status').textContent='Kamera nyala, arahkan ke QR...';
-  html5Qr = new Html5Qrcode("reader");
-  html5Qr.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 },
-    (teksQR)=>{
-      document.getElementById('kode').value = teksQR;
-      document.getElementById('namaFile').textContent = 'Dari QR Kamera';
-      namaFileAktif = 'dari-qr';
-      document.getElementById('status').textContent = 'QR kebaca. Tinggal tekan CEK BUG.';
-      tutupKamera();
-    },
-    ()=>{}
-  ).catch(e=>{
-    document.getElementById('status').textContent = 'Kamera gagal: ' + e.message + ' - Cek izin kamera di Chrome.';
-  });
+function doUndo(){
+  if(riwayatIdx <= 0){ setStatus('Tidak ada lagi yang bisa di-undo.'); return; }
+  sedangUndoRedo = true; riwayatIdx--;
+  let el = document.getElementById('kode'); el.value = riwayat[riwayatIdx]; el.focus(); simpanKursor(el);
+  sedangUndoRedo = false; setStatus('Undo - balik 1 langkah.');
 }
-function tutupKamera(){
-  document.getElementById('kameraBox').style.display='none';
-  if(html5Qr){ html5Qr.stop().then(()=>html5Qr.clear()).catch(()=>{}); html5Qr=null; }
+function doRedo(){
+  if(riwayatIdx >= riwayat.length-1){ setStatus('Tidak ada lagi yang bisa di-redo.'); return; }
+  sedangUndoRedo = true; riwayatIdx++;
+  let el = document.getElementById('kode'); el.value = riwayat[riwayatIdx]; el.focus(); simpanKursor(el);
+  sedangUndoRedo = false; setStatus('Redo - maju 1 langkah.');
 }
-
-function parseRepoUrl(url){
-  url = url.trim().replace(/\/$/,'');
-  url = url.replace(/^https?:\/\//,'').replace(/^github\.com\//,'');
-  let parts = url.split('/').filter(Boolean);
-  if(parts.length < 2) return null;
-  return { owner: parts[0], repo: parts[1].replace(/\.git$/,'') };
+function refreshModifierBtn(){
+  let s=document.getElementById('btnShift'), c=document.getElementById('btnCtrl'), a=document.getElementById('btnAlt');
+  if(s) s.classList.toggle('aktif', shiftOn || shiftLock);
+  if(c) c.classList.toggle('aktif', ctrlOn);
+  if(a) a.classList.toggle('aktif', altOn);
 }
-
-async function importGithub(){
-  let url = document.getElementById('ghRepo').value;
-  let token = document.getElementById('ghToken').value.trim();
-  let st = document.getElementById('ghStatus');
-  let parsed = parseRepoUrl(url);
-  if(!parsed){ alert('Link repo-nya salah. Contoh: https://github.com/nama-kamu/project-ku'); return; }
-  let headers = { 'Accept': 'application/vnd.github+json' };
-  if(token) headers['Authorization'] = 'Bearer ' + token;
-  st.textContent = '⏳ Ngambil daftar file dari GitHub... ' + parsed.owner + '/' + parsed.repo + (token ? ' (mode Privat - pakai token)' : ' (mode Publik)');
-  ghFiles = {};
-  ghRepoInfo = parsed;
-  try{
-    let resRepo = await fetch('https://api.github.com/repos/' + parsed.owner + '/' + parsed.repo, { headers });
-    if(resRepo.status === 404){ st.textContent = '❌ Repo gak ketemu. Cek link-nya, atau kalau privat, token-nya belum diisi / token-nya salah.'; return; }
-    if(resRepo.status === 401){ st.textContent = '❌ Token salah / kadaluarsa. Coba bikin token baru.'; return; }
-    if(!resRepo.ok){ st.textContent = '❌ GitHub error: ' + resRepo.status; return; }
-    let info = await resRepo.json();
-    let branch = info.default_branch || 'main';
-    let resTree = await fetch('https://api.github.com/repos/' + parsed.owner + '/' + parsed.repo + '/git/trees/' + branch + '?recursive=1', { headers });
-    let treeData = await resTree.json();
-    if(!treeData.tree){ st.textContent = '❌ Gagal ambil file: ' + (treeData.message || 'repo kosong?'); return; }
-    let semua = treeData.tree.filter(t => t.type === 'blob');
-    let yangDiambil = semua.filter(t => {
-      let n = t.path.toLowerCase();
-      if(t.size && t.size > 200000) return false;
-      if(n.includes('node_modules/') || n.includes('.git/') || n.endsWith('.png') || n.endsWith('.jpg') || n.endsWith('.jpeg') || n.endsWith('.mp3') || n.endsWith('.mp4') || n.endsWith('.zip')) return false;
-      return true;
-    });
-    st.textContent = '⏳ Download ' + yangDiambil.length + ' file... (dari total ' + semua.length + ')';
-    for(let item of yangDiambil){
-      try{
-        let rawUrl = 'https://raw.githubusercontent.com/' + parsed.owner + '/' + parsed.repo + '/' + branch + '/' + item.path;
-        let r = token ? await fetch(rawUrl, { headers: { 'Authorization': 'Bearer ' + token } }) : await fetch(rawUrl);
-        if(r.ok) ghFiles[item.path] = await r.text();
-      }catch(e){}
-    }
-    if(!Object.keys(ghFiles).length){ st.textContent = '❌ Gak ada file yang keambil. Repo-nya kosong?'; return; }
-    let listEl = document.getElementById('listGithub');
-    listEl.innerHTML = '<b>📁 ' + parsed.repo + ' - ' + Object.keys(ghFiles).length + ' file - Tekan buat buka:</b>';
-    for(let nama in ghFiles){
-      let b = document.createElement('button');
-      b.textContent = '📄 ' + nama + '  <- TEKAN';
-      b.onclick = function(){
-        document.querySelectorAll('#listGithub button').forEach(x=>x.classList.remove('aktif'));
-        b.classList.add('aktif');
-        namaFileAktif = nama;
-        document.getElementById('namaFile').textContent = nama + ' (dari GitHub)';
-        document.getElementById('kode').value = ghFiles[nama];
-        tebakBahasaDariNama(nama);
-        document.getElementById('status').textContent = '📄 Buka: ' + nama + ' dari GitHub';
-      };
-      listEl.appendChild(b);
-    }
-    st.textContent = '✅ Berhasil! ' + Object.keys(ghFiles).length + ' file masuk dari GitHub.';
-    let indexNama = Object.keys(ghFiles).find(n=>n==='index.html' || n.endsWith('/index.html')) || Object.keys(ghFiles)[0];
-    if(indexNama){
-      namaFileAktif = indexNama;
-      document.getElementById('namaFile').textContent = indexNama + ' (dari GitHub)';
-      document.getElementById('kode').value = ghFiles[indexNama];
-      tebakBahasaDariNama(indexNama);
-      let btns = document.querySelectorAll('#listGithub button');
-      btns.forEach(b=>{ if(b.textContent.includes(indexNama)) b.classList.add('aktif'); });
-    }
-  }catch(e){ st.textContent = '❌ Gagal: ' + e.message; }
+function matikanCtrlAlt(){ ctrlOn=false; altOn=false; refreshModifierBtn(); }
+function terapkanShift(teks){
+  if(!shiftOn && !shiftLock) return teks;
+  let peta={'1':'!','2':'@','3':'#','4':'$','5':'%','6':'^','7':'&','8':'*','9':'(','0':')','-':'_','=':'+','[':'{',']':'}',';':':',"'":'"',',':'<','.':'>','/':'?','\\':'|'};
+  let hasil = teks.split('').map(ch=>{ if(peta[ch]) return peta[ch]; return ch.toUpperCase(); }).join('');
+  if(!shiftLock){ shiftOn=false; refreshModifierBtn(); }
+  return hasil;
 }
-
-async function resetIndex(){
-  try{
-    await fetch('/api/reset-index',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
-    document.getElementById('status').textContent = 'Index direset. Siap cek project baru.';
-  }catch(e){ document.getElementById('status').textContent = 'Gagal reset: ' + e.message; }
-}
-
-function renderHasilItem(h, idx, showPenjelasan){
-  let cls = h.level === 'error' ? 'itemErr' : h.level === 'warning' ? 'itemWarn' : h.level === 'info' ? 'itemInfo' : 'itemOk';
-  let icon = h.level === 'error' ? '❌' : h.level === 'warning' ? '⚠️' : 'ℹ️';
-  let fix = h.fix ? `<br>➡️ <b>${h.fix}</b>` : '';
-  let file = (h.file && h.file !== '-') ? `📄 ${h.file} | ` : '';
-  let btn = showPenjelasan ? `<br><button class="btnKecil" onclick="mintaPenjelasan(${idx},this)">📖 PENJELASAN</button><div class="penjelasanBox" style="display:none"></div>` : '';
-  return `<div class="${cls}">${icon} <b>[${h.mesin}]</b> ${file}Line ${h.line}: ${h.pesan}${fix}${btn}</div>`;
-}
-
-function grupHasil(lapis2, showPenjelasan){
-  const groups = { 'L2 - AST + Tools Asli': [], 'L4 - Data Flow / Taint': [], 'L3 - Cross-File': [], 'L5-6 - Simulasi + Tes': [], 'Lainnya': [] };
-  (lapis2||[]).forEach(h=>{
-    if(h.mesin.includes('Data Flow')) groups['L4 - Data Flow / Taint'].push(h);
-    else if(h.mesin.includes('Cross-File')) groups['L3 - Cross-File'].push(h);
-    else if(h.mesin.includes('Simulasi') || h.mesin.includes('Tes Otomatis')) groups['L5-6 - Simulasi + Tes'].push(h);
-    else if(h.mesin.includes('JSON Checker') || h.mesin.includes('Cross-File Linker')) groups['L3 - Cross-File'].push(h);
-    else groups['L2 - AST + Tools Asli'].push(h);
-  });
-  let html = '';
-  for(let key in groups){
-    html += `<div class="hasilGrup"><h4>${key} (${groups[key].length})</h4>`;
-    if(!groups[key].length) html += `<div class="itemOk">✅ Bersih, gak ada masalah di grup ini.</div>`;
-    else html += groups[key].map(h=>renderHasilItem(h, mesinTerakhir.indexOf(h), showPenjelasan)).join('');
-    html += `</div>`;
+function pindahBaris(el, arah){
+  el = pulihkanKursor(el);
+  let v=el.value, p=el.selectionStart;
+  let awal=v.lastIndexOf('\n',p-1)+1; let akhir=v.indexOf('\n',p); if(akhir<0) akhir=v.length;
+  let baris=v.slice(awal,akhir);
+  if(arah<0){
+    if(awal===0) return;
+    let awalPrev=v.lastIndexOf('\n',awal-2)+1; let barisPrev=v.slice(awalPrev,awal-1);
+    el.value=v.slice(0,awalPrev)+baris+'\n'+barisPrev+v.slice(akhir); el.setSelectionRange(awalPrev,awalPrev+baris.length);
+  }else{
+    if(akhir>=v.length) return;
+    let akhirNext=v.indexOf('\n',akhir+1); if(akhirNext<0) akhirNext=v.length;
+    let barisNext=v.slice(akhir+1,akhirNext);
+    el.value=v.slice(0,awal)+barisNext+'\n'+baris+v.slice(akhirNext); el.setSelectionRange(awal,awal+barisNext.length);
   }
-  return html;
+  simpanKursor(el); catatRiwayat();
 }
-function renderKelompok(kelompok, showPenjelasan){
-  if(!kelompok || !kelompok.length) return '<div class="itemOk">✅ Bersih</div>';
-  let html = '';
-  kelompok.forEach(g=>{
-    html += `<div class="hasilGrup"><h4>${g.jenis} - ${g.contoh} (x${g.total})</h4>`;
-    g.items.slice(0,5).forEach(h=>{ html += renderHasilItem(h, mesinTerakhir.indexOf(h), showPenjelasan); });
-    if(g.items.length > 5) html += `<div class="kecil">+ ${g.items.length-5} error sejenis lagi...</div>`;
-    html += `</div>`;
-  });
-  return html;
+function showAcode(el){ aktifEl = el; simpanKursor(el); document.getElementById('acodeBar').classList.add('show'); }
+function hideAcode(){ /* JANGAN sembunyikan langsung - biarkan tombol tetap bisa ditekan */ }
+document.getElementById('kode').addEventListener('focus', function(){ showAcode(this); });
+document.getElementById('kode').addEventListener('click', function(){ simpanKursor(this); });
+document.getElementById('kode').addEventListener('keyup', function(){ simpanKursor(this); });
+document.getElementById('kode').addEventListener('select', function(){ simpanKursor(this); });
+document.getElementById('promptInput').addEventListener('focus', function(){ showAcode(this); });
+document.getElementById('promptInput').addEventListener('click', function(){ simpanKursor(this); });
+document.getElementById('promptInput').addEventListener('keyup', function(){ simpanKursor(this); });
+document.getElementById('kode').addEventListener('input', function(){ simpanKursor(this); catatRiwayat(); });
+function getTarget(){ return aktifEl || document.getElementById('kode'); }
+function acodeInsert(teks){
+  let el = pulihkanKursor(getTarget());
+  if(ctrlOn && el.id==='kode' && teks===';'){ el.select(); simpanKursor(el); matikanCtrlAlt(); setStatus('CTRL + A - Pilih semua.'); return; }
+  if(ctrlOn) matikanCtrlAlt();
+  let t = terapkanShift(teks);
+  let s = el.selectionStart, e = el.selectionEnd, v = el.value;
+  if(t === '{ }' || t === '( )' || t === '[ ]'){ let b = t[0], tt = t[2]; el.value = v.slice(0,s) + b + tt + v.slice(e); el.selectionStart = el.selectionEnd = s+1; }
+  else { el.value = v.slice(0,s) + t + v.slice(e); el.selectionStart = el.selectionEnd = s + t.length; }
+  simpanKursor(el);
+  if(el.id === 'promptInput') document.getElementById('promptEdit').value = el.value;
+  if(el.id === 'kode') catatRiwayat();
 }
-
-async function cekFile(mode){
-  if(!mode) mode = 'nemotron';
-  let kode = document.getElementById('kode').value;
-  let bahasa = document.getElementById('bahasa').value;
-  if(!kode.trim()){ alert('Kode masih kosong!'); return; }
-  let labelMode = mode === 'gpt' ? 'GPT 120B - CEPAT (3 kelompok, maksimal)' : 'NEMOTRON - TELITI (semua kelompok + bug tersembunyi)';
-  document.getElementById('status').textContent = 'Mengecek... ' + labelMode + ', tunggu 3-15 detik...';
-  document.getElementById('hasilBox').style.display='block';
-  document.getElementById('hasilList').innerHTML = 'Mengecek Level 1-6... Simulasi dibatasi 3 detik biar Render gak hang.';
-  document.getElementById('groqBox').textContent = 'Nunggu AI... (' + labelMode + ')';
-  saranAIRaw = '';
-  document.getElementById('btnFix').style.display='none';
-  document.getElementById('judulAI').textContent = 'AI - ' + labelMode;
-  try{
-    let res = await fetch('/api/cek-file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kode,bahasa,namaFile:namaFileAktif,mode:mode})});
-    let data = await res.json();
-    if(data.error){ document.getElementById('hasilList').innerHTML = data.error; return; }
-    mesinTerakhir = data.mesin || data.lapis2 || [];
-    document.getElementById('bahasaHasil').textContent = data.bahasa || bahasa;
-    document.getElementById('skorHasil').textContent = data.skor ?? data.lapis3?.skor ?? '-';
-    document.getElementById('totalMesin').textContent = data.totalMesin ?? mesinTerakhir.length;
-    document.getElementById('hasilList').innerHTML = renderKelompok(data.kelompok, true) + '<h4>Detail per Grup</h4>' + grupHasil(mesinTerakhir, true);
-    let ai = data.lapis3?.aiYangJawab || data.aiYangJawab || 'Tidak ada AI yang berhasil';
-    let lim = data.lapis3?.limit || data.limit;
-    let limText = 'Limit: tidak dikasih info limit oleh provider (bukan ngarang)';
-    if (lim && lim.sisa !== null && lim.sisa !== undefined) {
-      limText = `Limit asli dari ${lim.sumber || 'header AI'}: sisa ${lim.sisa} / limit ${lim.limit || '?'}` + (lim.reset ? ` | reset: ${lim.reset}` : '');
-    }
-    if (lim && lim.usage_asli) {
-      limText += ` | Token terpakai: ${lim.usage_asli.total_tokens} (prompt ${lim.usage_asli.prompt_tokens} + jawaban ${lim.usage_asli.completion_tokens})`;
-    }
-    saranAIRaw = data.lapis3?.saran || data.saranAI || '';
-    document.getElementById('groqBox').textContent = `🤖 Dijawab oleh: ${ai}\n📦 Model: ${data.lapis3?.model || data.model || '-'}\n📊 ${limText}\n\n${saranAIRaw}`;
-    document.getElementById('status').textContent = 'Selesai - Level 1-6 + ' + ai;
-    fixTerakhir = '';
-  }catch(e){
-    document.getElementById('hasilList').innerHTML = 'Gagal ke server: ' + e.message + ' - Cek server.js udah redeploy belum?';
+function acodeAct(aksi, btn){
+  let el = pulihkanKursor(getTarget());
+  if(aksi==='shift'){
+    let now=Date.now();
+    if(now-lastShiftTap<350){ shiftLock=!shiftLock; shiftOn=shiftLock; }
+    else { shiftOn=!shiftOn; shiftLock=false; }
+    lastShiftTap=now; refreshModifierBtn();
+    setStatus(shiftLock?'SHFT kunci - huruf besar terus.'a    <  <      <jjjdjjfaaa<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#23201D">
+<title>Mavix Kill Bug</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#23201D;--bg2:#2A2623;--bg3:#312D29;--teks:#D8D2C8;--teks2:#A99F92;--garis:#3E382F;--tombol:#3A3531;--tombolTeks:#E8E0D0;--ungu:#6B5B8A;--hijau:#5A6E5D;--biru:#5A6A7A;--coklat:#7A6A4F;--merah:#8A5A5A}
+body[data-tema="siang"]{--bg:#F2EDE6;--bg2:#EAE3D8;--bg3:#E0D8CC;--teks:#2A2622;--teks2:#6B635A;--garis:#D5CCC0;--tombol:#DDD5C8;--tombolTeks:#2A2622;--ungu:#8A7AA8;--hijau:#7A8A7E;--biru:#7A8A9A;--coklat:#9A8A6F;--merah:#A87A7A}
+body{background:var(--bg);color:var(--teks);font-family:system-ui,Arial,sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{padding:10px 14px;font-weight:800;border-bottom:1px solid var(--garis);display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg)}
+#btnTema{border:1px solid var(--garis);background:var(--bg3);color:var(--teks);padding:8px 10px;border-radius:20px;font-weight:700;cursor:pointer;font-size:14px}
+#statusLampu{display:flex;gap:8px;align-items:center}
+.lampuItem{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--teks2)}
+.dot{width:9px;height:9px;border-radius:50%;background:#5A5550;flex-shrink:0}
+.dot.hidup{background:#7A9A7E;animation:denyut 2.2s infinite}
+.dot.mati{background:#5A5550}
+@keyframes denyut{0%{box-shadow:0 0 0 0 rgba(122,154,126,.30)}70%{box-shadow:0 0 0 6px rgba(122,154,126,0)}100%{box-shadow:0 0 0 0 rgba(122,154,126,0)}}
+main{flex:1;overflow:hidden;display:flex;flex-direction:column}
+textarea#kode{flex:1;width:100%;background:var(--bg);color:var(--teks);border:0;outline:0;resize:none;padding:14px;font-family:ui-monospace,Consolas,monospace;font-size:15px;line-height:1.6}
+#namaFile{padding:6px 14px;font-size:12px;color:var(--teks2);border-bottom:1px solid var(--garis);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none}
+#namaFile.ada{display:block}
+#status{padding:6px 14px;font-size:12px;color:var(--teks2);border-bottom:1px solid var(--garis);display:none}
+#status.ada{display:block}
+#acodeBar{display:none;background:var(--bg2);border-top:1px solid var(--garis);padding:4px 6px;gap:4px}
+#acodeBar.show{display:block}
+.acodeRow{display:flex;gap:4px;overflow-x:auto;padding:2px 0;scrollbar-width:none}
+.acodeRow::-webkit-scrollbar{display:none}
+.acodeRow button{flex-shrink:0;background:var(--tombol);color:var(--tombolTeks);border:1px solid var(--garis);border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;min-width:44px;touch-action:none;-webkit-user-select:none;user-select:none}
+.acodeRow button.aktif{background:var(--ungu);color:#fff}
+.acodeRow button.simpan{background:var(--hijau);color:#fff}
+#bottomBar{display:flex;align-items:center;gap:8px;padding:8px 10px;padding-bottom:calc(8px + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--garis)}
+#promptInput{flex:1;background:var(--bg3);border:0;outline:0;color:var(--teks);padding:11px 14px;border-radius:22px;font-size:15px}
+#btnDots,#btnMic{width:52px;height:52px;border-radius:50%;border:0;flex-shrink:0;font-size:15px;cursor:pointer;color:#fff}
+#btnDots{background:var(--tombol);color:var(--tombolTeks)}
+#btnMic{background:#7A9A7E;color:#fff}
+#menu{position:fixed;background:var(--bg2);border:1px solid var(--garis);z-index:50;display:none;flex-direction:column;gap:8px;padding:12px;overflow:auto}
+#menu.open{display:flex}
+#menu label{font-size:12px;color:var(--teks2);margin-top:4px}
+#menu select,#menu input,#menu textarea{width:100%;padding:11px;border-radius:10px;border:1px solid var(--garis);background:var(--bg3);color:var(--teks);outline:0;box-sizing:border-box}
+#menu textarea{min-height:90px;resize:vertical}
+#menu button{padding:12px;border:0;border-radius:10px;font-weight:700;cursor:pointer;text-align:left;color:var(--tombolTeks);background:var(--tombol)}
+#menu button.besar{min-height:54px;font-size:15px;padding:15px 12px}
+#menu button.kecil{min-height:36px;font-size:12px;padding:8px 12px;font-weight:600;background:var(--tombol);color:var(--teks2)}
+#menu button.colab{background:var(--ungu);color:#fff}
+#menu button.nemotron{background:var(--hijau);color:#fff}
+#menu button.gpt{background:var(--biru);color:#fff}
+#menu button.scan{background:var(--coklat);color:#fff}
+#menu button.kerjasama{background:var(--ungu);color:#fff}
+#menu button.stop{background:var(--merah);color:#fff}
+#menu .kecil{font-size:11px;color:var(--teks2);line-height:1.5}
+#menu .ghBox{background:var(--bg3);border:1px solid var(--garis);border-radius:12px;padding:12px}
+#listGithub button{display:block;width:100%;text-align:left;background:var(--bg3);color:var(--teks);border:0;padding:10px;border-radius:10px;margin:4px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#listGithub button.aktif{background:var(--coklat);color:#fff;font-weight:700}
+@media(max-width:768px){ #menu{left:0;right:0;bottom:0;border-radius:16px 16px 0 0;max-height:78dvh} }
+@media(min-width:769px){
+  main{max-width:900px;width:100%;margin:0 auto;border-left:1px solid var(--garis);border-right:1px solid var(--garis)}
+  #bottomBar{max-width:900px;width:100%;margin:0 auto}
+  #acodeBar{max-width:900px;width:100%;margin:0 auto}
+  #menu{right:0;top:0;bottom:0;width:380px}
+  textarea#kode{font-size:16px;padding:20px}
+}
+#explainPage{position:fixed;inset:0;background:var(--bg);color:var(--teks);z-index:100;display:none;flex-direction:column}
+#explainPage.open{display:flex}
+#explainPage header{background:var(--bg);border-bottom:1px solid var(--garis)}
+#explainPage header button{border:0;background:var(--tombol);color:var(--tombolTeks);padding:8px 14px;border-radius:20px;font-weight:700;cursor:pointer}
+#scrollLaporan{flex:1;min-height:0;overflow-y:auto;padding:12px}
+.hasilGrup{margin:10px 0;padding:10px;background:var(--bg2);border-radius:10px;border:1px solid var(--garis)}
+.itemErr{color:#D89A92;border-left:3px solid #B87A72;padding:4px 8px;margin:4px 0;background:rgba(184,122,114,.12)}
+.itemWarn{color:#D8C28A;border-left:3px solid #B8A05A;padding:4px 8px;margin:4px 0;background:rgba(184,160,90,.12)}
+.itemInfo{color:#8AB0C8;border-left:3px solid #6A90A8;padding:4px 8px;margin:4px 0;background:rgba(106,144,168,.12)}
+.itemOk{color:#8AB88E;border-left:3px solid #6A9870;padding:4px 8px;margin:4px 0;background:rgba(106,152,112,.12)}
+.btnKecil{padding:5px 10px;border-radius:20px;border:1px solid var(--garis);background:var(--bg);color:var(--teks);font-size:11px;cursor:pointer;margin-top:4px}
+.penjelasanBox{background:var(--bg2);border:1px solid var(--garis);border-radius:10px;padding:10px;margin-top:6px;white-space:pre-wrap}
+#groqBox{white-space:pre-wrap;background:var(--bg2);border:1px solid var(--garis);border-radius:10px;padding:12px;margin-top:10px}
+.btnPerbaiki{padding:8px 16px;border-radius:20px;border:0;background:var(--hijau);color:#fff;font-size:12px;font-weight:700;cursor:pointer;margin-top:8px}
+.kecil{font-size:11px;color:var(--teks2)}
+#modalQwen{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:none;align-items:flex-end;justify-content:center}
+#modalQwen.open{display:flex}
+#modalQwen .kotak{background:var(--bg2);border-radius:16px 16px 0 0;width:100%;max-width:500px;padding:16px;display:flex;flex-direction:column;gap:10px}
+#modalQwen button{padding:16px;border:0;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;color:#fff;text-align:left}
+</style>
+</head>
+<body data-tema="malam">
+<header>
+  <b>Mavix</b>
+  <div id="statusLampu">
+    <div class="lampuItem"><span class="dot mati" id="dotColab"></span>COLAB</div>
+    <div class="lampuItem"><span class="dot mati" id="dotNemotron"></span>NEMOTRON</div>
+    <div class="lampuItem"><span class="dot mati" id="dotGpt"></span>GPT</div>
+  </div>
+  <button id="btnTema" onclick="gantiTema()">🌙</button>
+</header>
+<main>
+<textarea id="kode" placeholder="Tempel kode di sini..."></textarea>
+</main>
+<div id="namaFile"></div>
+<div id="status"></div>
+<div id="acodeBar">
+  <div class="acodeRow">
+    <button id="btnShift" onpointerdown="event.preventDefault();acodeAct('shift',this)">SHFT</button>
+    <button onpointerdown="event.preventDefault();acodeAct('tab')">TAB</button>
+    <button onpointerdown="event.preventDefault();acodeAct('cari')">Cari</button>
+    <button onpointerdown="event.preventDefault();acodeAct('undo')">Undo</button>
+    <button onpointerdown="event.preventDefault();acodeAct('redo')">Redo</button>
+    <button onpointerdown="event.preventDefault();acodeAct('atas')">Atas</button>
+    <button class="simpan" onpointerdown="event.preventDefault();acodeAct('simpan')">Simpan</button>
+    <button onpointerdown="event.preventDefault();acodeAct('esc')">ESC</button>
+  </div>
+  <div class="acodeRow">
+    <button id="btnCtrl" onpointerdown="event.preventDefault();acodeAct('ctrl',this)">CTRL</button>
+    <button id="btnAlt" onpointerdown="event.preventDefault();acodeAct('alt',this)">ALT</button>
+    <button onpointerdown="event.preventDefault();acodeAct('indentKiri')">Indent Kiri</button>
+    <button onpointerdown="event.preventDefault();acodeAct('indentKanan')">Indent Kanan</button>
+    <button onpointerdown="event.preventDefault();acodeInsert('<')">&lt;</button>
+    <button onpointerdown="event.preventDefault();acodeAct('bawah')">Bawah</button>
+    <button onpointerdown="event.preventDefault();acodeInsert('>')">&gt;</button>
+    <button onpointerdown="event.preventDefault();acodeInsert('{ }')"> { } </button>
+    <button onpointerdown="event.preventDefault();acodeInsert('( )')"> ( ) </button>
+    <button onpointerdown="event.preventDefault();acodeInsert('[ ]')"> [ ] </button>
+    <button onpointerdown="event.preventDefault();acodeInsert(';')">;</button>
+    <button onpointerdown="event.preventDefault();acodeInsert(':')">:</button>
+    <button onpointerdown="event.preventDefault();acodeInsert('=')">=</button>
+    <button onpointerdown="event.preventDefault();acodeInsert('/')">/</button>
+    <button onpointerdown="event.preventDefault();acodeInsert('&quot;')">"</button>
+    <button onpointerdown="event.preventDefault();acodeInsert(`'`)">'</button>
+  </div>
+</div>
+<div id="bottomBar">
+  <input id="promptInput" placeholder="Ketik perintah di sini...">
+  <button id="btnDots" onclick="toggleMenu()">...</button>
+  <button id="btnMic" onpointerdown="micStart(event)" onpointerup="micEnd(event)" onpointerleave="micCancel()">MIC</button>
+</div>
+<div id="menu">
+  <label>Perintah Bos (ketik di sini / di bawah, sama saja)</label>
+  <textarea id="promptEdit" placeholder="Contoh: betulkan tombol simpan saja"></textarea>
+  <label>Bahasa</label>
+  <select id="bahasa">
+    <option value="javascript">JavaScript</option>
+    <option value="python">Python</option>
+    <option value="lua">Lua</option>
+    <option value="html">HTML</option>
+    <option value="css">CSS</option>
+    <option value="typescript">TypeScript</option>
+    <option value="sql">SQL</option>
+    <option value="json">JSON</option>
+  </select>
+  <label>URL Colab</label>
+  <input id="colabUrl" placeholder="Tempel URL gradio.live Colab di sini">
+  <button class="kerjasama besar" onclick="runKerjasama()">KERJA SAMA - QWEN &gt; NEMOTRON &gt; GPT &gt; QWEN</button>
+  <button class="stop kecil" onclick="mintaBerhenti()">BERHENTI</button>
+  <button class="colab besar" onclick="bukaPilihanQwen()">QWEN - PILIH 1 FILE / 1 PROJECT</button>
+  <button class="nemotron besar" onclick="cekFile('nemotron')">NEMOTRON - TELITI (1 FILE)</button>
+  <button class="gpt besar" onclick="cekFile('gpt')">GPT 120B - CEPAT (1 FILE)</button>
+  <button class="scan kecil" onclick="cekProject()">SCAN 1 PROJECT (Mesin Saja)</button>
+  <button class="explain kecil" onclick="openExplain()">PENJELASAN</button>
+  <div class="ghBox">
+    <b>Import Project dari GitHub</b>
+    <input id="ghRepo" placeholder="Tempel link repo, contoh: https://github.com/nama-kamu/project-ku">
+    <input id="ghToken" type="password" placeholder="Token GitHub (KOSONGIN kalau Publik, ISI kalau Privat)">
+    <button class="kecil" onclick="importGithub()" style="background:var(--coklat);color:#fff">Import dari GitHub</button>
+    <div id="ghStatus" class="kecil" style="margin-top:6px"></div>
+    <div id="listGithub"></div>
+  </div>
+</div>
+<div id="modalQwen">
+  <div class="kotak">
+    <b>QWEN - Mau yang mana?</b>
+    <button style="background:var(--ungu)" onclick="pilihQwen('file')">QWEN - 1 FILE SAJA</button>
+    <button style="background:var(--ungu)" onclick="pilihQwen('project')">QWEN - 1 PROJECT</button>
+    <button style="background:var(--tombol);color:var(--tombolTeks)" onclick="tutupPilihanQwen()">Batal</button>
+  </div>
+</div>
+<div id="explainPage">
+  <header><b>Hasil</b><button onclick="closeExplain()">Tutup</button></header>
+  <div id="scrollLaporan">
+    <h3>HASIL CEK - <span id="bahasaHasil"></span> | Skor: <span id="skorHasil"></span> | Total Mesin: <span id="totalMesin"></span></h3>
+    <div id="hasilList"></div>
+    <h3 id="judulAI">AI</h3>
+    <div id="groqBox"></div>
+    <button class="btnPerbaiki" onclick="perbaikiFile()">Perbaiki</button>
+  </div>
+</div>
+<script>
+const ATURAN_DEFAULT = "Aturan: Jawab Bahasa Indonesia, ringkas, jangan buat kode penuh kalau tidak diminta. Jangan ngulang kerja AI lain.";
+const PROMPT_QWEN = "Kamu Qwen pertama, ketua. Kerja kamu CUMA daftar: file mana rusak, file mana bersih. Jangan cek detail, jangan kasih tambalan, jangan checklist akhir.";
+const PROMPT_NEMOTRON = "Kamu Nemotron, teliti. Kerja kamu CUMA cari akar masalah 1 file ini: akar, alur, keamanan. Jangan kasih kode, jangan kasih tambalan. Kalau limit habis, bilang bagian mana yang BELUM DICEK NEMOTRON.";
+const PROMPT_GPT = "Kamu GPT, cepat. Kerja kamu CUMA tambalan 1 file ini, pakai full limit sampai habis, berkali-kali kalau perlu. Jangan teliti lagi, jangan jelaskan panjang. Format: GANTI line X-Y: lama -> baru.";
+const PROMPT_QWEN_AKHIR = "Kamu Qwen keempat, rakit akhir. Kerja kamu CUMA rakit + checklist: kumpulkan daftar Qwen pertama + akar Nemotron + tambalan GPT, isi yang bolong, buat kode jadi utuh. Kalau checklist belum penuh bilang PUTARAN LAGI, kalau sudah penuh bilang SELESAI.";
+let namaFileAktif = 'tanpa-nama';
+let ghFiles = {};
+let mesinTerakhir = [];
+let saranAIRaw = '';
+let isRecording = false;
+let mediaRecorder = null;
+let recognition = null;
+let aktifEl = null;
+let shiftOn = false, shiftLock = false, lastShiftTap = 0;
+let ctrlOn = false, altOn = false;
+let riwayat = [], riwayatIdx = -1, sedangUndoRedo = false;
+// SIMPAN KURSOR TERAKHIR - ini kunci biar tombol tidak kehilangan target
+let kursorTerakhir = {el:null, start:0, end:0};
+function simpanKursor(el){ if(!el) return; try{ kursorTerakhir={el:el, start:el.selectionStart||0, end:el.selectionEnd||0}; }catch(e){} }
+function pulihkanKursor(el){
+  if(!el) el = getTarget(); if(!el) return el;
+  try{ el.focus(); let s = (kursorTerakhir.el===el)?kursorTerakhir.start:el.selectionStart||0; let e = (kursorTerakhir.el===el)?kursorTerakhir.end:s; if(s>el.value.length) s=el.value.length; if(e>el.value.length) e=el.value.length; el.setSelectionRange(s,e); }catch(e){}
+  return el;
+}
+function catatRiwayat(){
+  if(sedangUndoRedo) return;
+  let el = document.getElementById('kode'); let v = el.value;
+  if(riwayat[riwayatIdx] === v) return;
+  riwayat = riwayat.slice(0, riwayatIdx+1);
+  riwayat.push(v); if(riwayat.length > 50) riwayat.shift();
+  riwayatIdx = riwayat.length - 1;
+}
+function doUndo(){
+  if(riwayatIdx <= 0){ setStatus('Tidak ada lagi yang bisa di-undo.'); return; }
+  sedangUndoRedo = true; riwayatIdx--;
+  let el = document.getElementById('kode'); el.value = riwayat[riwayatIdx]; el.focus(); simpanKursor(el);
+  sedangUndoRedo = false; setStatus('Undo - balik 1 langkah.');
+}
+function doRedo(){
+  if(riwayatIdx >= riwayat.length-1){ setStatus('Tidak ada lagi yang bisa di-redo.'); return; }
+  sedangUndoRedo = true; riwayatIdx++;
+  let el = document.getElementById('kode'); el.value = riwayat[riwayatIdx]; el.focus(); simpanKursor(el);
+  sedangUndoRedo = false; setStatus('Redo - maju 1 langkah.');
+}
+function refreshModifierBtn(){
+  let s=document.getElementById('btnShift'), c=document.getElementById('btnCtrl'), a=document.getElementById('btnAlt');
+  if(s) s.classList.toggle('aktif', shiftOn || shiftLock);
+  if(c) c.classList.toggle('aktif', ctrlOn);
+  if(a) a.classList.toggle('aktif', altOn);
+}
+function matikanCtrlAlt(){ ctrlOn=false; altOn=false; refreshModifierBtn(); }
+function terapkanShift(teks){
+  if(!shiftOn && !shiftLock) return teks;
+  let peta={'1':'!','2':'@','3':'#','4':'$','5':'%','6':'^','7':'&','8':'*','9':'(','0':')','-':'_','=':'+','[':'{',']':'}',';':':',"'":'"',',':'<','.':'>','/':'?','\\':'|'};
+  let hasil = teks.split('').map(ch=>{ if(peta[ch]) return peta[ch]; return ch.toUpperCase(); }).join('');
+  if(!shiftLock){ shiftOn=false; refreshModifierBtn(); }
+  return hasil;
+}
+function pindahBaris(el, arah){
+  el = pulihkanKursor(el);
+  let v=el.value, p=el.selectionStart;
+  let awal=v.lastIndexOf('\n',p-1)+1; let akhir=v.indexOf('\n',p); if(akhir<0) akhir=v.length;
+  let baris=v.slice(awal,akhir);
+  if(arah<0){
+    if(awal===0) return;
+    let awalPrev=v.lastIndexOf('\n',awal-2)+1; let barisPrev=v.slice(awalPrev,awal-1);
+    el.value=v.slice(0,awalPrev)+baris+'\n'+barisPrev+v.slice(akhir); el.setSelectionRange(awalPrev,awalPrev+baris.length);
+  }else{
+    if(akhir>=v.length) return;
+    let akhirNext=v.indexOf('\n',akhir+1); if(akhirNext<0) akhirNext=v.length;
+    let barisNext=v.slice(akhir+1,akhirNext);
+    el.value=v.slice(0,awal)+barisNext+'\n'+baris+v.slice(akhirNext); el.setSelectionRange(awal,awal+barisNext.length);
   }
+  simpanKursor(el); catatRiwayat();
 }
-
-async function cekProject(){
-  if(!Object.keys(ghFiles).length){ alert('Import GitHub dulu, baru Scan Project.'); return; }
-  document.getElementById('status').textContent = 'Scan project (mesin saja)...';
-  document.getElementById('hasilBox').style.display='block';
-  document.getElementById('hasilList').innerHTML = 'Scan project...';
-  document.getElementById('judulAI').textContent = 'AI - TIDAK DIPAKAI DI TOMBOL 2';
-  document.getElementById('groqBox').textContent = 'Tombol 2 = Mesin saja. Tidak ada saran AI, tidak ada penjelasan.';
-  saranAIRaw = '';
-  document.getElementById('btnFix').style.display='none';
-  let files = Object.keys(ghFiles).map(n=>({nama:n,kode:ghFiles[n]}));
-  try{
-    let res = await fetch('/api/cek-project',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({files})});
-    let data = await res.json();
-    mesinTerakhir = data.mesin || data.lapis2 || [];
-    document.getElementById('bahasaHasil').textContent = 'project';
-    document.getElementById('skorHasil').textContent = '-';
-    document.getElementById('totalMesin').textContent = data.totalMesin ?? mesinTerakhir.length;
-    document.getElementById('hasilList').innerHTML = renderKelompok(data.kelompok, false) + '<h4>Detail per Grup</h4>' + grupHasil(mesinTerakhir, false);
-    document.getElementById('status').textContent = 'Selesai - Tombol 2 (Mesin saja)';
-  }catch(e){ document.getElementById('hasilList').innerHTML = 'Gagal: ' + e.message; }
+function showAcode(el){ aktifEl = el; simpanKursor(el); document.getElementById('acodeBar').classList.add('show'); }
+function hideAcode(){ /* JANGAN sembunyikan langsung - biarkan tombol tetap bisa ditekan */ }
+document.getElementById('kode').addEventListener('focus', function(){ showAcode(this); });
+document.getElementById('kode').addEventListener('click', function(){ simpanKursor(this); });
+document.getElementById('kode').addEventListener('keyup', function(){ simpanKursor(this); });
+document.getElementById('kode').addEventListener('select', function(){ simpanKursor(this); });
+document.getElementById('promptInput').addEventListener('focus', function(){ showAcode(this); });
+document.getElementById('promptInput').addEventListener('click', function(){ simpanKursor(this); });
+document.getElementById('promptInput').addEventListener('keyup', function(){ simpanKursor(this); });
+document.getElementById('kode').addEventListener('input', function(){ simpanKursor(this); catatRiwayat(); });
+function getTarget(){ return aktifEl || document.getElementById('kode'); }
+function acodeInsert(teks){
+  let el = pulihkanKursor(getTarget());
+  if(ctrlOn && el.id==='kode' && teks===';'){ el.select(); simpanKursor(el); matikanCtrlAlt(); setStatus('CTRL + A - Pilih semua.'); return; }
+  if(ctrlOn) matikanCtrlAlt();
+  let t = terapkanShift(teks);
+  let s = el.selectionStart, e = el.selectionEnd, v = el.value;
+  if(t === '{ }' || t === '( )' || t === '[ ]'){ let b = t[0], tt = t[2]; el.value = v.slice(0,s) + b + tt + v.slice(e); el.selectionStart = el.selectionEnd = s+1; }
+  else { el.value = v.slice(0,s) + t + v.slice(e); el.selectionStart = el.selectionEnd = s + t.length; }
+  simpanKursor(el);
+  if(el.id === 'promptInput') document.getElementById('promptEdit').value = el.value;
+  if(el.id === 'kode') catatRiwayat();
 }
-
-async function cekBug(){ return cekFile('nemotron'); }
-
-async function mintaPenjelasan(idx, btn){
-  let h = mesinTerakhir[idx];
-  if(!h) return;
-  let box = btn.nextElementSibling;
-  box.style.display = 'block';
-  box.textContent = '⏳ Profesor lagi jelasin...';
-  try{
-    let r = await fetch('/api/jelaskan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({errorItem:h,kode:document.getElementById('kode').value,bahasa:document.getElementById('bahasa').value})});
-    let d = await r.json();
-    box.textContent = d.penjelasan;
-  }catch(e){ box.textContent = 'Gagal: ' + e.message; }
-}
-
-// PERBAIKI BARU: GAK PANGGIL AI, AMBIL DARI SARAN AI YANG UDAH ADA
-function ambilKodeJadiUtuh(teks){
-  if(!teks) return '';
-  let blok = [...teks.matchAll(/```(?:\w+)?\s*\n([\s\S]*?)```/g)].map(m=>m[1].trim()).filter(Boolean);
-  if(!blok.length) return '';
-  // Blok terakhir yang paling panjang = KODE JADI UTUH
-  blok.sort((a,b)=>b.length - a.length);
-  let terpanjang = blok[0];
-  // Kalau blok terpanjang ternyata bukan yang terakhir, tetap utamakan blok terakhir kalau panjangnya masuk akal
-  let terakhir = [...teks.matchAll(/```(?:\w+)?\s*\n([\s\S]*?)```/g)].map(m=>m[1].trim()).filter(Boolean).pop() || '';
-  if(terakhir.length >= terpanjang.length * 0.8) return terakhir;
-  return terpanjang;
-}
-function perbaikiFile(){
-  let kodeLama = document.getElementById('kode').value;
-  if(!kodeLama.trim()){ document.getElementById('status').textContent = 'Kode masih kosong.'; return; }
-  let teksAI = saranAIRaw || document.getElementById('groqBox').textContent || '';
-  let kodeBaru = ambilKodeJadiUtuh(teksAI);
-  if(!kodeBaru || kodeBaru.length < 20){
-    document.getElementById('status').textContent = 'kode perbaikan tidak ditemukan';
-    return;
-  }
-  document.getElementById('kode').value = kodeBaru;
-  document.getElementById('status').textContent = 'kode berhasil di perbaiki';
-}
-
-function pakaiFix(){
-  if(!fixTerakhir) return;
-  if(!confirm('Timpa kode dengan FIX AMAN?')) return;
-  document.getElementById('kode').value = fixTerakhir;
-  document.getElementById('status').textContent = 'FIX dipakai!';
-}
-
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js');
-}
-</script>
-</body>
-</html>
+function acodeAct(aksi, btn){
+  let el = pulihkanKursor(getTarget());
+  if(aksi==='shift'){
+    let now=Date.now();
+    if(now-lastShiftTap<350){ shiftLock=!shiftLock; shiftOn=shiftLock; }
+    else { shiftOn=!shiftOn; shiftLock=false; }
+    lastShiftTap=now; refreshModifierBtn();
+    setStatus(shiftLock?'SHFT kunci - huruf bes
