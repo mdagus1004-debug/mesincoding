@@ -141,10 +141,18 @@ let namaFileAktif='tanpa-nama'; let ghFiles={}; let mesinTerakhir=[]; let saranA
 let shiftOn=false, shiftLock=false, lastShiftTap=0; let ctrlOn=false, altOn=false;
 let riwayat=[], riwayatIdx=-1, sedangUndoRedo=false;
 let kursorTerakhir={el:null,start:0,end:0};
+let berhentiDiminta=false; let fileBelumNemotron=[]; let hasilKerjasama={qwen1:'',nemotron:'',gpt:'',qwen4:''};
+
+/* === PERBAIKAN DOBEL: 1 fungsi simpan, 1 fungsi pilih, 1 fungsi stop mic === */
+function simpanKeLocal(){ try{ localStorage.setItem('mavix_kode',document.getElementById('kode').value); return true; }catch(e){ return false; } }
+function pilihSemua(el){ el.focus(); el.select(); simpanKursor(el); setStatus('CTRL + A - Pilih semua.'); }
+function hentikanMic(){ isRecording=false; if(recognition){ try{ recognition.stop(); }catch(_){} } if(mediaRecorder&&mediaRecorder.state!=='inactive'){ try{ mediaRecorder.stop(); }catch(_){} } let b=document.getElementById('btnMic'); if(b){ b.style.background="#7A9A7E"; b.textContent="MIC"; } }
+function micEnd(e){ if(e) e.preventDefault(); hentikanMic(); setTimeout(()=>{ let teks=document.getElementById('promptInput').value.trim(); if(teks){ runColab(); } },400); }
+function micCancel(){ hentikanMic(); }
+
 function simpanKursor(el){ if(!el) return; try{ kursorTerakhir={el:el,start:el.selectionStart||0,end:el.selectionEnd||0}; }catch(e){} }
 document.addEventListener('pointerdown',function(e){ let a=document.activeElement; if(a && (a.id==='kode'||a.id==='promptInput')) simpanKursor(a); },true);
 function pulihkanKursor(el){ if(!el) el=getTarget(); if(!el) return el; try{ el.focus(); let s=(kursorTerakhir.el===el)?kursorTerakhir.start:el.selectionStart||0; let e=(kursorTerakhir.el===el)?kursorTerakhir.end:s; if(s>el.value.length)s=el.value.length; if(e>el.value.length)e=el.value.length; el.setSelectionRange(s,e); }catch(e){} return el; }
-// === SALIN + DOWNLOAD - BIAR TIDAK MATI ===
 async function salinSemua(){
   let teks = document.getElementById('kode').value;
   if(!teks.trim()){ setStatus('Kode masih kosong, tidak ada yang disalin.'); return; }
@@ -152,9 +160,8 @@ async function salinSemua(){
     if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(teks); }
     else { let ta=document.createElement('textarea'); ta.value=teks; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
     setStatus('Tersalin! '+teks.length+' huruf - tinggal paste ke mana saja.');
-    try{ localStorage.setItem('mavix_kode', teks); }catch(e){}
+    simpanKeLocal();
   }catch(e){
-    // Kalau clipboard diblokir HP, pakai cara pilih semua biar Bos copy manual
     let el=document.getElementById('kode'); el.focus(); el.select(); setStatus('Clipboard diblokir HP - kode sudah dipilih semua, tekan Salin di keyboard HP Bos.');
   }
 }
@@ -162,14 +169,13 @@ function downloadFile(){
   let teks = document.getElementById('kode').value;
   if(!teks.trim()){ setStatus('Kode masih kosong, tidak ada yang di-download.'); return; }
   let nama = namaFileAktif && namaFileAktif!=='tanpa-nama' ? namaFileAktif : 'hasil-perbaikan.html';
-  // Biar tidak ada / di nama file
   nama = nama.split('/').pop();
   let blob = new Blob([teks], {type:'text/plain;charset=utf-8'});
   let url = URL.createObjectURL(blob);
   let a = document.createElement('a'); a.href=url; a.download=nama; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(url), 2000);
   setStatus('Di-download: '+nama+' - cek di folder Download HP Bos.');
-  try{ localStorage.setItem('mavix_kode', teks); }catch(e){}
+  simpanKeLocal();
 }
 function catatRiwayat(){ if(sedangUndoRedo) return; let el=document.getElementById('kode'); let v=el.value; if(riwayat[riwayatIdx]===v) return; riwayat=riwayat.slice(0,riwayatIdx+1); riwayat.push(v); if(riwayat.length>50) riwayat.shift(); riwayatIdx=riwayat.length-1; }
 function doUndo(){ if(riwayatIdx<=0){ setStatus('Tidak ada lagi yang bisa di-undo.'); return; } sedangUndoRedo=true; riwayatIdx--; let el=document.getElementById('kode'); el.value=riwayat[riwayatIdx]; el.focus(); simpanKursor(el); sedangUndoRedo=false; setStatus('Undo - balik 1 langkah.'); }
@@ -188,8 +194,38 @@ document.getElementById('promptInput').addEventListener('click',function(){ simp
 document.getElementById('promptInput').addEventListener('keyup',function(){ simpanKursor(this); });
 document.getElementById('kode').addEventListener('input',function(){ simpanKursor(this); catatRiwayat(); });
 function getTarget(){ return aktifEl||document.getElementById('kode'); }
-function acodeInsert(teks){ let el=pulihkanKursor(getTarget()); if(ctrlOn&&el.id==='kode'&&teks===';'){ el.select(); simpanKursor(el); matikanCtrlAlt(); setStatus('CTRL + A - Pilih semua.'); return; } if(ctrlOn) matikanCtrlAlt(); let t=terapkanShift(teks); let s=el.selectionStart,e=el.selectionEnd,v=el.value; if(t==='{ }'||t==='( )'||t==='[ ]'){ let b=t[0],tt=t[2]; el.value=v.slice(0,s)+b+tt+v.slice(e); el.selectionStart=el.selectionEnd=s+1; }else{ el.value=v.slice(0,s)+t+v.slice(e); el.selectionStart=el.selectionEnd=s+t.length; } simpanKursor(el); if(el.id==='promptInput') document.getElementById('promptEdit').value=el.value; if(el.id==='kode') catatRiwayat(); }
-function acodeAct(aksi,btn){ let el=pulihkanKursor(getTarget()); if(aksi==='shift'){ let now=Date.now(); if(now-lastShiftTap<350){ shiftLock=!shiftLock; shiftOn=shiftLock; }else{ shiftOn=!shiftOn; shiftLock=false; } lastShiftTap=now; refreshModifierBtn(); setStatus(shiftLock?'SHFT kunci - huruf besar terus.':shiftOn?'SHFT aktif - huruf berikutnya besar.':'SHFT mati.'); return; } if(aksi==='ctrl'){ ctrlOn=!ctrlOn; if(ctrlOn) altOn=false; refreshModifierBtn(); setStatus(ctrlOn?'CTRL aktif - tekan Cari=Pilih Semua, Atas=Ke atas, Bawah=Ke bawah, Simpan=Simpan.':'CTRL mati.'); return; } if(aksi==='alt'){ altOn=!altOn; if(altOn) ctrlOn=false; refreshModifierBtn(); setStatus(altOn?'ALT aktif - tekan Atas / Bawah untuk pindah baris.':'ALT mati.'); return; } if(ctrlOn){ if(aksi==='cari'){ el.focus(); el.select(); simpanKursor(el); setStatus('CTRL + A - Pilih semua.'); }else if(aksi==='undo'){ doUndo(); }else if(aksi==='redo'){ doRedo(); }else if(aksi==='simpan'){ try{ localStorage.setItem('mavix_kode',document.getElementById('kode').value); setStatus('CTRL + S - Disimpan.'); }catch(e){} }else if(aksi==='atas'){ el.focus(); el.setSelectionRange(0,0); simpanKursor(el); setStatus('CTRL + Atas - Ke paling atas.'); }else if(aksi==='bawah'){ el.focus(); el.setSelectionRange(el.value.length,el.value.length); simpanKursor(el); setStatus('CTRL + Bawah - Ke paling bawah.'); } matikanCtrlAlt(); return; } if(altOn){ if(aksi==='atas'){ pindahBaris(el,-1); setStatus('ALT + Atas - Baris pindah ke atas.'); }else if(aksi==='bawah'){ pindahBaris(el,1); setStatus('ALT + Bawah - Baris pindah ke bawah.'); } matikanCtrlAlt(); return; } if(aksi==='undo'){ doUndo(); return; } if(aksi==='redo'){ doRedo(); return; } if(aksi==='cari'){ let q=prompt('Cari:'); if(q){ let i=el.value.indexOf(q,el.selectionEnd); if(i>=0){ el.focus(); el.setSelectionRange(i,i+q.length); simpanKursor(el); }else setStatus('Tidak ketemu: '+q); } return; } if(aksi==='atas'){ el.focus(); let p=el.selectionStart; let lineStart=el.value.lastIndexOf('\n',p-1); let prev=el.value.lastIndexOf('\n',lineStart-1); if(prev>=0){ el.setSelectionRange(prev+1,prev+1); simpanKursor(el); } return; } if(aksi==='bawah'){ el.focus(); let p=el.selectionStart; let next=el.value.indexOf('\n',p); if(next>=0){ el.setSelectionRange(next+1,next+1); simpanKursor(el); } return; } if(aksi==='tab'){ let s=el.selectionStart,e=el.selectionEnd,v=el.value; let t=(shiftOn||shiftLock)?'\t':'  '; if(!shiftLock){ shiftOn=false; refreshModifierBtn(); } el.value=v.slice(0,s)+t+v.slice(e); el.selectionStart=el.selectionEnd=s+t.length; simpanKursor(el); if(el.id==='kode') catatRiwayat(); return; } if(aksi==='indentKiri'){ let s=el.selectionStart,e=el.selectionEnd,v=el.value; el.value=v.slice(0,s)+'  '+v.slice(e); el.selectionStart=el.selectionEnd=s+2; simpanKursor(el); if(el.id==='kode') catatRiwayat(); return; } if(aksi==='indentKanan'){ let s=el.selectionStart,e=el.selectionEnd,v=el.value; el.value=v.slice(0,s)+'    '+v.slice(e); el.selectionStart=el.selectionEnd=s+4; simpanKursor(el); if(el.id==='kode') catatRiwayat(); return; } if(aksi==='simpan'){ try{ localStorage.setItem('mavix_kode',document.getElementById('kode').value); setStatus('Disimpan.'); }catch(e){} return; } if(aksi==='esc'){ el.blur(); document.getElementById('acodeBar').classList.remove('show'); matikanCtrlAlt(); shiftOn=false; shiftLock=false; refreshModifierBtn(); return; } }
+function acodeInsert(teks){ let el=pulihkanKursor(getTarget()); if(ctrlOn&&el.id==='kode'&&teks===';'){ pilihSemua(el); matikanCtrlAlt(); return; } if(ctrlOn) matikanCtrlAlt(); let t=terapkanShift(teks); let s=el.selectionStart,e=el.selectionEnd,v=el.value; if(t==='{ }'||t==='( )'||t==='[ ]'){ let b=t[0],tt=t[2]; el.value=v.slice(0,s)+b+tt+v.slice(e); el.selectionStart=el.selectionEnd=s+1; }else{ el.value=v.slice(0,s)+t+v.slice(e); el.selectionStart=el.selectionEnd=s+t.length; } simpanKursor(el); if(el.id==='promptInput') document.getElementById('promptEdit').value=el.value; if(el.id==='kode') catatRiwayat(); }
+/* PERBAIKAN DOBEL: acodeAct sekarang 1 jalan saja, CTRL / ALT cuma ubah arti tombol, tidak tulis ulang Undo/Redo/Cari/Simpan */
+function acodeAct(aksi,btn){
+  let el=pulihkanKursor(getTarget());
+  if(aksi==='shift'){ let now=Date.now(); if(now-lastShiftTap<350){ shiftLock=!shiftLock; shiftOn=shiftLock; }else{ shiftOn=!shiftOn; shiftLock=false; } lastShiftTap=now; refreshModifierBtn(); setStatus(shiftLock?'SHFT kunci - huruf besar terus.':shiftOn?'SHFT aktif - huruf berikutnya besar.':'SHFT mati.'); return; }
+  if(aksi==='ctrl'){ ctrlOn=!ctrlOn; if(ctrlOn) altOn=false; refreshModifierBtn(); setStatus(ctrlOn?'CTRL aktif - tekan Cari=Pilih Semua, Atas=Ke atas, Bawah=Ke bawah, Simpan=Simpan.':'CTRL mati.'); return; }
+  if(aksi==='alt'){ altOn=!altOn; if(altOn) ctrlOn=false; refreshModifierBtn(); setStatus(altOn?'ALT aktif - tekan Atas / Bawah untuk pindah baris.':'ALT mati.'); return; }
+  if(ctrlOn){
+    if(aksi==='cari'){ pilihSemua(el); }
+    else if(aksi==='atas'){ el.focus(); el.setSelectionRange(0,0); simpanKursor(el); setStatus('CTRL + Atas - Ke paling atas.'); }
+    else if(aksi==='bawah'){ el.focus(); el.setSelectionRange(el.value.length,el.value.length); simpanKursor(el); setStatus('CTRL + Bawah - Ke paling bawah.'); }
+    else if(aksi==='simpan'){ simpanKeLocal(); setStatus('CTRL + S - Disimpan.'); }
+    else if(aksi==='undo'){ doUndo(); }
+    else if(aksi==='redo'){ doRedo(); }
+    matikanCtrlAlt(); return;
+  }
+  if(altOn){
+    if(aksi==='atas'){ pindahBaris(el,-1); setStatus('ALT + Atas - Baris pindah ke atas.'); }
+    else if(aksi==='bawah'){ pindahBaris(el,1); setStatus('ALT + Bawah - Baris pindah ke bawah.'); }
+    matikanCtrlAlt(); return;
+  }
+  if(aksi==='undo'){ doUndo(); return; }
+  if(aksi==='redo'){ doRedo(); return; }
+  if(aksi==='cari'){ let q=prompt('Cari:'); if(q){ let i=el.value.indexOf(q,el.selectionEnd); if(i>=0){ el.focus(); el.setSelectionRange(i,i+q.length); simpanKursor(el); }else setStatus('Tidak ketemu: '+q); } return; }
+  if(aksi==='atas'){ el.focus(); let p=el.selectionStart; let lineStart=el.value.lastIndexOf('\n',p-1); let prev=el.value.lastIndexOf('\n',lineStart-1); if(prev>=0){ el.setSelectionRange(prev+1,prev+1); simpanKursor(el); } return; }
+  if(aksi==='bawah'){ el.focus(); let p=el.selectionStart; let next=el.value.indexOf('\n',p); if(next>=0){ el.setSelectionRange(next+1,next+1); simpanKursor(el); } return; }
+  if(aksi==='tab'){ let s=el.selectionStart,e=el.selectionEnd,v=el.value; let t=(shiftOn||shiftLock)?'\t':'  '; if(!shiftLock){ shiftOn=false; refreshModifierBtn(); } el.value=v.slice(0,s)+t+v.slice(e); el.selectionStart=el.selectionEnd=s+t.length; simpanKursor(el); if(el.id==='kode') catatRiwayat(); return; }
+  if(aksi==='indentKiri'){ let s=el.selectionStart,e=el.selectionEnd,v=el.value; el.value=v.slice(0,s)+'  '+v.slice(e); el.selectionStart=el.selectionEnd=s+2; simpanKursor(el); if(el.id==='kode') catatRiwayat(); return; }
+  if(aksi==='indentKanan'){ let s=el.selectionStart,e=el.selectionEnd,v=el.value; el.value=v.slice(0,s)+'    '+v.slice(e); el.selectionStart=el.selectionEnd=s+4; simpanKursor(el); if(el.id==='kode') catatRiwayat(); return; }
+  if(aksi==='simpan'){ simpanKeLocal(); setStatus('Disimpan.'); return; }
+  if(aksi==='esc'){ el.blur(); document.getElementById('acodeBar').classList.remove('show'); matikanCtrlAlt(); shiftOn=false; shiftLock=false; refreshModifierBtn(); return; }
+}
 function setStatus(t){ let el=document.getElementById('status'); el.textContent=t; el.classList.toggle('ada',!!t); }
 function setNamaFile(t){ let el=document.getElementById('namaFile'); el.textContent=t; el.classList.toggle('ada',!!t); }
 function gantiTema(){ let b=document.body; let baru=b.getAttribute('data-tema')==='siang'?'malam':'siang'; b.setAttribute('data-tema',baru); document.getElementById('btnTema').textContent=baru==='siang'?'☀️':'🌙'; try{ localStorage.setItem('mavix_tema',baru); }catch(e){} }
@@ -225,8 +261,6 @@ async function mintaPenjelasan(idx,btn){ let h=mesinTerakhir[idx]; if(!h) return
 function ambilKodeJadiUtuh(teks){ if(!teks) return ''; let blok=[...teks.matchAll(/```(?:\w+)?\s*\n([\s\S]*?)```/g)].map(m=>m[1].trim()).filter(Boolean); if(!blok.length) return ''; blok.sort((a,b)=>b.length-a.length); return blok[0]; }
 function perbaikiFile(){ let kodeLama=document.getElementById('kode').value; if(!kodeLama.trim()){ setStatus('Kode masih kosong.'); return; } let teksAI=saranAIRaw||document.getElementById('groqBox').textContent||''; let kodeBaru=ambilKodeJadiUtuh(teksAI); if(!kodeBaru||kodeBaru.length<20){ setStatus('kode perbaikan tidak ditemukan'); return; } document.getElementById('kode').value=kodeBaru; catatRiwayat(); closeExplain(); setStatus('kode berhasil di perbaiki - jangan lupa tekan SALIN / DOWNLOAD biar tidak hilang.'); }
 async function micStart(e){ e.preventDefault(); isRecording=true; document.getElementById('btnMic').style.background="#7A9A7E"; document.getElementById('btnMic').textContent="LEPAS"; try{ if('webkitSpeechRecognition' in window||'SpeechRecognition' in window){ let SR=window.SpeechRecognition||window.webkitSpeechRecognition; recognition=new SR(); recognition.lang='id-ID'; recognition.interimResults=false; recognition.onresult=(ev)=>{ let teks=ev.results[0][0].transcript; document.getElementById('promptInput').value=teks; document.getElementById('promptEdit').value=teks; }; recognition.start(); }else{ let stream=await navigator.mediaDevices.getUserMedia({audio:true}); mediaRecorder=new MediaRecorder(stream); mediaRecorder.start(); } }catch(err){ setStatus('Mic gagal: '+err.message); isRecording=false; } }
-function micEnd(e){ e.preventDefault(); document.getElementById('btnMic').style.background="#7A9A7E"; document.getElementById('btnMic').textContent="MIC"; if(recognition){ try{ recognition.stop(); }catch(_){} } if(mediaRecorder&&mediaRecorder.state!=='inactive'){ try{ mediaRecorder.stop(); }catch(_){} } setTimeout(()=>{ if(!isRecording) return; isRecording=false; let teks=document.getElementById('promptInput').value.trim(); if(teks){ runColab(); } },400); }
-function micCancel(){ isRecording=false; if(recognition){ try{ recognition.stop(); }catch(_){} } if(mediaRecorder&&mediaRecorder.state!=='inactive'){ try{ mediaRecorder.stop(); }catch(_){} } document.getElementById('btnMic').style.background="#7A9A7E"; document.getElementById('btnMic').textContent="MIC"; }
 document.addEventListener('click',(e)=>{ let menu=document.getElementById('menu'); if(menu.classList.contains('open')&&!menu.contains(e.target)&&e.target.id!=='btnDots'){ menu.classList.remove('open'); } });
 document.getElementById('promptInput').addEventListener('input',()=>{ document.getElementById('promptEdit').value=document.getElementById('promptInput').value; });
 document.getElementById('promptEdit').addEventListener('input',()=>{ document.getElementById('promptInput').value=document.getElementById('promptEdit').value; });
